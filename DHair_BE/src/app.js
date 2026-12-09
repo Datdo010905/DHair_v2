@@ -12,10 +12,13 @@ const khuyenMaiRoutes = require('./routes/khuyenMaiRoutes');
 const lichHenRoutes = require('./routes/lichHenRoutes');
 const hoaDonRoutes = require('./routes/hoaDonRoutes');
 const thongKeRoutes = require('./routes/thongKeRoutes');
+const hairAdvisorRoutes = require('./routes/hairAdvisorRoutes');
 const app = express();
 
 // Middleware
 app.use(cors()); //không bị lỗi domain
+// Chat có lịch sử nhiều lượt; giới hạn body riêng cho API này.
+app.use('/api/hair-advisor', express.json({ limit: '256kb' }), hairAdvisorRoutes);
 app.use(express.json());
 
 //CẤU HÌNH STATIC FILE CHO ẢNH

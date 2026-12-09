@@ -1,6 +1,20 @@
 const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
 
+function getPopularServices() {
+  // Cùng cách tính với báo cáo salon: mỗi dòng hóa đơn cũ thiếu số lượng tính một lượt.
+  return prisma.$queryRaw`
+    SELECT dv.MADV, dv.TENDV, dv.GIADV, dv.THOIGIAN, dv.HINH
+    FROM DICHVU dv
+    JOIN CHITIETHOADON ct ON ct.MADV = dv.MADV
+    JOIN HOADON hd ON hd.MAHD = ct.MAHD
+    WHERE dv.TRANGTHAI = 'Đang cung cấp' AND hd.TRANGTHAI = 'Đã thanh toán'
+    GROUP BY dv.MADV, dv.TENDV, dv.GIADV, dv.THOIGIAN, dv.HINH
+    ORDER BY SUM(COALESCE(NULLIF(ct.SOLUONG, 0), 1)) DESC, dv.MADV ASC
+    LIMIT 3
+  `;
+}
+
 const getTatCaDichVuCungCap = async () => {
   return await prisma.dICHVU.findMany({
     where: {
@@ -123,6 +137,7 @@ const deleteDichVu = async (ma) => {
   }
 };
 module.exports = {
+  getPopularServices,
   getAllDichVuToc,
   getAllDichVuCSD,
   getAllDichVu,

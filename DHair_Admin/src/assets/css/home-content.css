@@ -213,6 +213,25 @@
   margin: 0;
 }
 
+.dh-home-content .service-list-toggle {
+  justify-self: center;
+  min-height: 44px;
+  padding: 8px 22px;
+  border: 1px solid #bdcce0;
+  border-radius: 24px;
+  background: #fff;
+  color: var(--home-ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dh-home-content .service-list-toggle:hover,
+.dh-home-content .service-list-toggle:focus-visible {
+  background: #edf2fa;
+  border-color: var(--home-ink);
+}
+
 .dh-home-content .item,
 .dh-home-content .tintuc-item,
 .dh-home-content .sanpham-item,

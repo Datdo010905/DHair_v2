@@ -17,6 +17,7 @@ const storage = multer.diskStorage({
 const upload = multer({ storage: storage });
 
 //endpoint như [HttpGet]
+router.get('/popular', dichVuController.getPopularServices);
 router.get('/get-all-DichVuToc', dichVuController.getDichVuToc);
 router.get('/get-all-DichVuCungCap', dichVuController.getAllDichVuCungCap);
 router.get('/get-all-DichVuCSD', dichVuController.getDichVuCSD);

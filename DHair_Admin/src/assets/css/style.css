@@ -624,23 +624,18 @@ html {
 }
 
 #chatbot {
-  width: 40px;
-  height: 40px;
-  border-radius: 20px;
-  position: fixed;
-  bottom: 20px;
-  left: 20px;
-  animation: pulse 2s infinite ease-in-out;
-  text-align: center;
-  background: linear-gradient(to right, #3a498a, #173691);
-  box-shadow: 0 0 10px rgba(229, 233, 229, 0.981);
-  cursor: pointer;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  z-index: 200;
+  left: max(20px, env(safe-area-inset-left));
 }
 
-#chatbot svg {
-  width: 20px;
-  height: 40px;
-  color: white;
+@media (max-width: 640px) {
+  main:has(.sd-mobile-book) ~ #chatbot[aria-expanded='false'] {
+    bottom: calc(84px + env(safe-area-inset-bottom));
+  }
 }
 
 @keyframes pulse {
@@ -657,13 +652,13 @@ html {
   }
 }
 
+#chatbot,
 #chatbot2 {
   width: 40px;
   height: 40px;
   border-radius: 20px;
   position: fixed;
-  bottom: 20px;
-  right: 20px;
+  bottom: calc(20px + env(safe-area-inset-bottom));
   animation: pulse 2s infinite ease-in-out;
   text-align: center;
   background: linear-gradient(to right, #3a498a, #173691);
@@ -671,10 +666,22 @@ html {
   cursor: pointer;
 }
 
+#chatbot2 {
+  right: 20px;
+}
+
+#chatbot svg,
 #chatbot2 svg {
   width: 20px;
   height: 40px;
   color: white;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #chatbot,
+  #chatbot2 {
+    animation: none;
+  }
 }
 
 [class*='col-'] {

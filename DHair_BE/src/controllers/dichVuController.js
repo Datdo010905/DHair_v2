@@ -1,5 +1,14 @@
 const dichVuService = require('../services/dichVuService');
 
+async function getPopularServices(req, res) {
+  try {
+    const data = await dichVuService.getPopularServices();
+    res.json({ success: true, data });
+  } catch {
+    res.status(500).json({ success: false, message: 'Chưa tải được dịch vụ phổ biến.' });
+  }
+}
+
 const getDichVuToc = async (req, res) => {
   try {
     const data = await dichVuService.getAllDichVuToc();
@@ -215,6 +224,7 @@ const deleteDichVu = async (req, res) => {
   }
 };
 module.exports = {
+  getPopularServices,
   getDichVuToc,
   getDichVuCSD,
   createDichVu,

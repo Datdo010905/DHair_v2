@@ -1,8 +1,48 @@
-import React, { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import dichVuApi, { DichVu } from '../../api/dichvuApi';
 import { toast } from 'react-toastify';
-import { useEffect } from 'react';
+import dichVuApi, { DichVu } from '../../api/dichvuApi';
+
+const previewCount = 4;
+const priceFormatter = new Intl.NumberFormat('vi-VN');
+
+function ServiceList({ id, services }: { id: string; services: DichVu[] }) {
+  const [expanded, setExpanded] = useState(false);
+  const visibleServices = expanded ? services : services.slice(0, previewCount);
+
+  return (
+    <>
+      <div className="row" id={id}>
+        {visibleServices.map((item) => (
+          <div className="col-s-6 col-m-4 col-x-3" key={item.MADV}>
+            <div className="item">
+              <img className="pic_item" title={item.TENDV} src={item.HINH} alt={item.TENDV} />
+              <Link className="product-name" to={`/dichvuchitiet/${item.MADV}`}>
+                {item.TENDV}
+              </Link>
+              <span className="giamgia">{item.THOIGIAN} phút</span>
+              <div className="gia">
+                <span className="product-price">{priceFormatter.format(item.GIADV)} VNĐ</span>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+      {services.length > previewCount && (
+        <button
+          type="button"
+          className="service-list-toggle"
+          aria-controls={id}
+          aria-expanded={expanded}
+          onClick={() => setExpanded((current) => !current)}
+        >
+          {expanded ? 'Thu gọn' : `Xem thêm ${services.length - previewCount} dịch vụ`}
+        </button>
+      )}
+    </>
+  );
+}
+
 const HairAndSkincare = () => {
   const [dichVuList, setDichVuList] = useState<DichVu[]>([]);
   const [dichVuCSDList, setDichVuCSDList] = useState<DichVu[]>([]);
@@ -23,73 +63,17 @@ const HairAndSkincare = () => {
   useEffect(() => {
     fetchDichVu();
   }, []);
-  const formatPrice = (price: number) => {
-    return new Intl.NumberFormat('vi-VN').format(price) + ' VNĐ';
-  };
   return (
     <>
       <h2 id="1" className="product-title">
-        <i className="fa-solid fa-scissors"></i> DỊCH Vụ TÓC
+        <i className="fa-solid fa-scissors"></i> DỊCH VỤ TÓC
       </h2>
-      <div className="row" id="ds-dichvu">
-        {/* 3. Duyệt mảng dịch vụ tóc*/}
-        {dichVuList.map((item) => (
-          <div className="col-s-6 col-m-4 col-x-3" key={item.MADV}>
-            <div className="item">
-              <br />
+      <ServiceList id="ds-dichvu" services={dichVuList} />
 
-              <img className="pic_item" title={item.TENDV} src={`${item.HINH}`} alt={item.TENDV} />
-              <br />
-              <br />
-              {/* Chuyển hướng đến trang chi tiết kèm mã dịch vụ */}
-              <Link className="product-name" to={`/dichvuchitiet/${item.MADV}`}>
-                {item.TENDV}
-              </Link>
-              <br />
-              <br />
-              <span className="giamgia">{item.THOIGIAN} phút</span>
-              <br />
-              <div className="gia">
-                <span className="product-price">{formatPrice(item.GIADV)}</span>
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      <div className="clear"></div>
       <h2 id="2" className="product-title">
         <i className="fa-solid fa-spa"></i> THƯ GIÃN VÀ CHĂM SÓC DA
       </h2>
-      <div className="row" id="ds-chamsoc">
-        {/* 4. Duyệt mảng dịch vụ chăm sóc da */}
-        {dichVuCSDList.map((item) => (
-          <div className="col-s-6 col-m-4 col-x-3" key={item.MADV}>
-            <div className="item">
-              <br />
-              <img
-                className="pic_item"
-                title={item.TENDV}
-                src={`${item.HINH}`}
-                alt={item.TENDV}
-              />{' '}
-              <br />
-              <br />
-              <Link className="product-name" to={`/dichvuchitiet/${item.MADV}`}>
-                {item.TENDV}
-              </Link>
-              <br />
-              <br />
-              <span className="giamgia">{item.THOIGIAN} phút</span>
-              <br />
-              <div className="gia">
-                <span className="product-price">{formatPrice(item.GIADV)}</span>
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-      <div className="clear"></div>
+      <ServiceList id="ds-chamsoc" services={dichVuCSDList} />
     </>
   );
 };
