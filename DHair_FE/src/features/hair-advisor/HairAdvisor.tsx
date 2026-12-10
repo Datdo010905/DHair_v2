@@ -1,6 +1,6 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useRef, useState, type ComponentRef } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -11,14 +11,23 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import ServiceSearchCard from '@/features/services/components/ServiceSearchCard';
+import type { ServiceSummary } from '@/features/services/types';
+import { apiGet, apiRequest } from '@/services/apiClient';
+import { endpoints } from '@/services/endpoints';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-type Message = { id: number; role: 'assistant' | 'user'; text: string };
+type Message = {
+  id: number;
+  role: 'assistant' | 'user';
+  text: string;
+  services?: ServiceSummary[];
+};
 
 const welcomeMessage: Message = {
   id: 0,
   role: 'assistant',
-  text: 'Chào bạn! Mình là trợ lý kiểu tóc DHair. Bạn đang muốn thay đổi diện mạo hay tìm một kiểu tóc dễ chăm sóc? Hãy chia sẻ kiểu tóc bạn thích nhé.',
+  text: 'Chào bạn! Mình là DHairBot, trợ lý kiểu tóc của DHair. Bạn đang muốn thay đổi diện mạo hay tìm một kiểu tóc dễ chăm sóc? Hãy chia sẻ kiểu tóc bạn thích nhé.',
 };
 
 const suggestions = [
@@ -27,54 +36,87 @@ const suggestions = [
   'Mình thích tóc ngắn, dễ chăm sóc',
 ];
 
-// Dữ liệu minh họa giao diện, chưa phải kết quả tư vấn từ AI.
-const hairstyles = [
-  {
-    name: 'Layer tự nhiên',
-    tag: 'Nhẹ nhàng',
-    description: 'Các lớp tóc mềm, tạo chuyển động tự nhiên.',
-    icon: 'leaf-outline' as const,
-  },
-  {
-    name: 'Bob ngang cằm',
-    tag: 'Gọn gàng',
-    description: 'Đường cắt gọn, điểm nhấn cho diện mạo mới.',
-    icon: 'cut-outline' as const,
-  },
-  {
-    name: 'Side part',
-    tag: 'Thanh lịch',
-    description: 'Ngôi tóc rõ nét, linh hoạt khi tạo kiểu.',
-    icon: 'sparkles-outline' as const,
-  },
-];
-
 export default function HairAdvisor() {
   const [messages, setMessages] = useState<Message[]>([welcomeMessage]);
   const [draft, setDraft] = useState('');
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const nextMessageId = useRef(1);
-  const canSend = draft.trim().length > 0;
+  const pending = useRef<AbortController | null>(null);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState('');
+  const [popular, setPopular] = useState<ServiceSummary[]>([]);
+  const [popularStatus, setPopularStatus] = useState('Đang tải dịch vụ…');
+  const [showPopular, setShowPopular] = useState(false);
+  const canSend = !!draft.trim() && !sending;
 
-  function sendPreviewMessage(text: string) {
+  useEffect(() => {
+    const controller = new AbortController();
+    apiGet<ServiceSummary[]>(endpoints.services.popular, controller.signal)
+      .then((services) => {
+        if (controller.signal.aborted) return;
+        setPopular(services);
+        setPopularStatus(services.length ? '' : 'Chưa có lượt sử dụng để xếp hạng.');
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setPopularStatus('Chưa tải được dịch vụ phổ biến.');
+      });
+    return () => {
+      controller.abort();
+      pending.current?.abort();
+    };
+  }, []);
+
+  async function sendMessage(text: string) {
     const content = text.trim();
-    if (!content) return;
-
-    const userId = nextMessageId.current++;
-    const assistantId = nextMessageId.current++;
-    setMessages((current) => [
-      ...current,
-      { id: userId, role: 'user', text: content },
-      {
-        id: assistantId,
-        role: 'assistant',
-        text: 'Đây là phản hồi mẫu để bạn trải nghiệm giao diện. Khi tính năng AI được kết nối, mình sẽ tư vấn dựa trên thông tin bạn chia sẻ. Hiện tại, bạn có thể khám phá các kiểu tóc minh họa bên dưới nhé.',
-      },
-    ]);
+    if (!content || pending.current) return;
+    const controller = new AbortController();
+    pending.current = controller;
+    const question: Message = { id: nextMessageId.current++, role: 'user', text: content };
+    // Bỏ lời chào và gửi tối đa 9 cặp hỏi đáp trước câu hỏi mới theo giới hạn của API.
+    const history = [...messages.slice(1).slice(-18), question].map(({ role, text }) => ({
+      role,
+      text,
+    }));
+    setSending(true);
+    setError('');
     setDraft('');
+    setMessages((current) => [...current, question]);
+    try {
+      const data = await apiRequest<{ reply: string; services: ServiceSummary[] }>(
+        endpoints.hairAdvisor,
+        {
+          json: { messages: history },
+          signal: controller.signal,
+          timeoutMs: 35000,
+        },
+      );
+      if (controller.signal.aborted) return;
+      if (!data?.reply?.trim()) throw new Error('Chưa nhận được câu trả lời. Vui lòng thử lại.');
+      const answer: Message = {
+        id: nextMessageId.current++,
+        role: 'assistant',
+        text: data.reply,
+        services: data.services,
+      };
+      setMessages((current) => [...current, answer]);
+    } catch (err) {
+      if (controller.signal.aborted) return;
+      setMessages((current) => current.filter((message) => message.id !== question.id));
+      setDraft(content);
+      setError(err instanceof Error ? err.message : 'Chưa thể kết nối DHairBot.');
+    } finally {
+      if (pending.current === controller) {
+        pending.current = null;
+        setSending(false);
+      }
+    }
   }
 
   function resetConversation() {
+    pending.current?.abort();
+    pending.current = null;
+    setSending(false);
+    setError('');
     setMessages([welcomeMessage]);
     setDraft('');
     scrollRef.current?.scrollTo({ y: 0, animated: true });
@@ -104,11 +146,11 @@ export default function HairAdvisor() {
             <Ionicons name="arrow-back" size={22} color="#1a3673" />
           </Pressable>
           <View className="h-11 w-11 items-center justify-center rounded-2xl bg-[#1a3673]">
-            <Ionicons name="sparkles" size={22} color="#ffffff" />
+            <MaterialCommunityIcons name="robot-outline" size={22} color="#ffffff" />
           </View>
           <View className="flex-1">
             <Text accessibilityRole="header" className="text-lg font-bold text-[#172b4d]">
-              DHair AI
+              DHairBot
             </Text>
             <Text className="mt-0.5 text-xs text-[#64748b]">Trợ lý tư vấn kiểu tóc</Text>
           </View>
@@ -125,7 +167,7 @@ export default function HairAdvisor() {
         <View className="flex-row items-center justify-center gap-2 bg-[#edf2fc] px-4 py-2">
           <Ionicons name="information-circle-outline" size={16} color="#52678c" />
           <Text className="flex-shrink text-xs leading-5 text-[#52678c]">
-            Bản xem trước giao diện · Chưa kết nối AI
+            Gợi ý từ AI · Stylist sẽ tư vấn thêm khi bạn đến salon
           </Text>
         </View>
 
@@ -139,19 +181,31 @@ export default function HairAdvisor() {
             if (messages.length > 1) scrollRef.current?.scrollToEnd({ animated: true });
           }}
         >
-          <View className="mb-7 mt-3 items-center">
-            <View className="mb-4 h-16 w-16 items-center justify-center rounded-3xl border border-[#dbe5f6] bg-[#eaf0fc]">
-              <Ionicons name="sparkles-outline" size={30} color="#1a3673" />
-            </View>
-            <Text className="text-[10px] font-bold tracking-[3px] text-[#6780a3]">
-              MỘT DIỆN MẠO MỚI
-            </Text>
-            <Text className="mt-2 text-center text-2xl font-bold text-[#172b4d]">
-              Tìm kiểu tóc của riêng bạn
-            </Text>
-            <Text className="mt-2 text-center text-sm leading-6 text-[#64748b]">
-              Từ một ý tưởng nhỏ đến mái tóc bạn yêu thích.
-            </Text>
+          <View className="mb-4 rounded-2xl bg-[#edf2fc] p-3">
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ expanded: showPopular }}
+              onPress={() => setShowPopular((value) => !value)}
+              className="min-h-11 flex-row items-center gap-2"
+            >
+              <Ionicons name="cut-outline" size={20} color="#1a3673" />
+              <Text className="flex-1 font-semibold text-[#172b4d]">
+                Góc cảm hứng · Dịch vụ phổ biến
+              </Text>
+              <Ionicons
+                name={showPopular ? 'chevron-up' : 'chevron-down'}
+                size={18}
+                color="#1a3673"
+              />
+            </Pressable>
+            {showPopular && (
+              <View>
+                {!!popularStatus && <Text className="text-sm text-[#52678c]">{popularStatus}</Text>}
+                {popular.map((service) => (
+                  <ServiceSearchCard key={service.MADV} service={service} />
+                ))}
+              </View>
+            )}
           </View>
 
           {messages.map((message) => {
@@ -159,7 +213,7 @@ export default function HairAdvisor() {
             return (
               <View key={message.id} className={`mb-4 ${isUser ? 'items-end' : 'items-start'}`}>
                 <Text className="mb-1.5 px-1 text-[11px] font-semibold text-[#6780a3]">
-                  {isUser ? 'Bạn' : 'DHair AI · Mẫu'}
+                  {isUser ? 'Bạn' : 'DHairBot'}
                 </Text>
                 <View
                   style={styles.bubble}
@@ -172,6 +226,13 @@ export default function HairAdvisor() {
                     {message.text}
                   </Text>
                 </View>
+                {!!message.services?.length && (
+                  <View className="mt-2 w-full">
+                    {message.services.map((service) => (
+                      <ServiceSearchCard key={service.MADV} service={service} />
+                    ))}
+                  </View>
+                )}
               </View>
             );
           })}
@@ -185,7 +246,7 @@ export default function HairAdvisor() {
                 <Pressable
                   key={suggestion}
                   accessibilityRole="button"
-                  onPress={() => sendPreviewMessage(suggestion)}
+                  onPress={() => sendMessage(suggestion)}
                   className="min-h-12 flex-row items-center gap-3 rounded-xl border border-[#dce5f3] bg-white px-4 py-3"
                 >
                   <Ionicons name="chatbubble-ellipses-outline" size={18} color="#6780a3" />
@@ -196,45 +257,29 @@ export default function HairAdvisor() {
             </View>
           )}
 
-          <View className="mt-2 rounded-2xl border border-[#dce5f3] bg-[#edf2fc] p-4">
-            <View className="flex-row items-center gap-2">
-              <Ionicons name="albums-outline" size={18} color="#1a3673" />
-              <Text className="flex-1 text-base font-bold text-[#172b4d]">Một chút cảm hứng</Text>
-            </View>
-            <Text className="mb-4 mt-1 text-xs leading-5 text-[#64748b]">
-              Kiểu tóc minh họa · Chưa cá nhân hóa
+          {sending && (
+            <Text accessibilityLiveRegion="polite" className="text-sm text-[#52678c]">
+              DHairBot đang trả lời…
             </Text>
-            {hairstyles.map((hairstyle) => (
-              <View
-                key={hairstyle.name}
-                className="mb-2 flex-row items-center gap-3 rounded-xl bg-white p-3"
-              >
-                <View className="h-12 w-12 items-center justify-center rounded-xl bg-[#f0f4fa]">
-                  <Ionicons name={hairstyle.icon} size={24} color="#1a3673" />
-                </View>
-                <View className="flex-1">
-                  <Text className="text-sm font-bold text-[#172b4d]">
-                    {hairstyle.name}{' '}
-                    <Text className="text-xs font-normal text-[#6780a3]">· {hairstyle.tag}</Text>
-                  </Text>
-                  <Text className="mt-1 text-xs leading-5 text-[#64748b]">
-                    {hairstyle.description}
-                  </Text>
-                </View>
-              </View>
-            ))}
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.push('/(tabs)/booking')}
-              className="mt-2 min-h-12 flex-row items-center justify-center gap-2 rounded-xl bg-[#1a3673] px-4 py-3"
-            >
-              <Ionicons name="calendar-outline" size={18} color="white" />
-              <Text className="text-sm font-bold text-white">Đặt lịch với stylist</Text>
-            </Pressable>
-          </View>
+          )}
         </ScrollView>
 
         <View className="border-t border-[#e4eaf3] bg-white px-4 pb-2 pt-3">
+          {!!error && (
+            <View className="mb-2 flex-row items-center gap-2">
+              <Text accessibilityRole="alert" className="flex-1 text-sm text-red-700">
+                {error}
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                disabled={!canSend}
+                onPress={() => sendMessage(draft)}
+                className="min-h-11 justify-center px-2"
+              >
+                <Text className="font-bold text-[#1a3673]">Thử lại</Text>
+              </Pressable>
+            </View>
+          )}
           <View className="flex-row items-end gap-2 rounded-2xl border border-[#dce5f3] bg-[#f7f9fc] p-2">
             <TextInput
               accessibilityLabel="Tin nhắn tư vấn kiểu tóc"
@@ -242,6 +287,7 @@ export default function HairAdvisor() {
               onChangeText={setDraft}
               placeholder="Bạn muốn kiểu tóc như thế nào?"
               placeholderTextColor="#8290a6"
+              editable={!sending}
               multiline
               maxLength={1000}
               style={styles.input}
@@ -249,18 +295,22 @@ export default function HairAdvisor() {
             />
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Gửi tin nhắn mẫu"
+              accessibilityLabel="Gửi tin nhắn"
               accessibilityState={{ disabled: !canSend }}
               disabled={!canSend}
-              onPress={() => sendPreviewMessage(draft)}
+              onPress={() => sendMessage(draft)}
               className={`h-11 w-11 items-center justify-center rounded-xl ${canSend ? 'bg-[#1a3673]' : 'bg-[#e1e7f0]'}`}
             >
               <Ionicons name="arrow-up" size={22} color={canSend ? '#ffffff' : '#8290a6'} />
             </Pressable>
           </View>
-          <Text className="mt-2 text-center text-[10px] leading-4 text-[#8290a6]">
-            Hội thoại mẫu chỉ hiển thị trong phiên xem này.
-          </Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push('/(tabs)/booking')}
+            className="min-h-11 items-center justify-center"
+          >
+            <Text className="text-sm font-semibold text-[#1a3673]">Đặt lịch với stylist</Text>
+          </Pressable>
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>

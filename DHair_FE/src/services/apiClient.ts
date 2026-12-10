@@ -5,7 +5,7 @@ export const API_BASE_URL =
   (Platform.OS === 'android'
     ? 'http://192.168.90.101:5000'
     : Platform.OS === 'ios'
-      ? 'http://172.20.10.2:5000'
+      ? 'http://192.168.1.24:5000'
       : 'http://localhost:5000');
 
 interface ApiResponse<T> {
@@ -16,7 +16,22 @@ interface ApiResponse<T> {
 
 const REQUEST_TIMEOUT_MS = 15000;
 
-export async function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> {
+export function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> {
+  return apiRequest<T>(path, { signal });
+}
+
+export async function apiRequest<T>(
+  path: string,
+  {
+    signal,
+    json,
+    timeoutMs = REQUEST_TIMEOUT_MS,
+  }: {
+    signal?: AbortSignal;
+    json?: unknown;
+    timeoutMs?: number;
+  },
+): Promise<T> {
   const controller = new AbortController();
   const cancelRequest = () => controller.abort();
 
@@ -30,11 +45,16 @@ export async function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> 
   const timeoutId = setTimeout(() => {
     timedOut = true;
     controller.abort();
-  }, REQUEST_TIMEOUT_MS);
+  }, timeoutMs);
 
   try {
     const response = await fetch(`${API_BASE_URL}${path}`, {
-      headers: { Accept: 'application/json' },
+      method: json === undefined ? 'GET' : 'POST',
+      headers:
+        json === undefined
+          ? { Accept: 'application/json' }
+          : { Accept: 'application/json', 'Content-Type': 'application/json' },
+      body: json === undefined ? undefined : JSON.stringify(json),
       signal: controller.signal,
     });
     // Backend trả về { success, data, message }; màn hình chỉ cần phần data.

@@ -5,13 +5,55 @@ import QuickActions from '@/features/home/components/QuickActions';
 import RatingCard from '@/features/home/components/RatingCard';
 import ServiceSection from '@/features/home/components/ServiceSection';
 import { useServices } from '@/features/services/useServices';
-import { Ionicons } from '@expo/vector-icons';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { Animated, Easing, ScrollView, TouchableOpacity, View } from 'react-native';
 
 export default function HomeScreen() {
   const hairServices = useServices('hair');
   const skinCareServices = useServices('skinCare');
+
+  // Animation nhịp thở cho nút DHairBot
+  const breathAnim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(breathAnim, {
+          toValue: 1,
+          duration: 1400,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: true,
+        }),
+        Animated.timing(breathAnim, {
+          toValue: 0,
+          duration: 1400,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: true,
+        }),
+      ])
+    );
+
+    loop.start();
+    return () => loop.stop();
+  }, [breathAnim]);
+
+  const buttonScale = breathAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [1, 1.07],
+  });
+
+  const haloScale = breathAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [1, 1.45],
+  });
+
+  const haloOpacity = breathAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0.4, 0],
+  });
+
   return (
     <View className="flex-1 bg-gray-50">
       {/* 1. Header */}
@@ -19,27 +61,6 @@ export default function HomeScreen() {
       <ScrollView showsVerticalScrollIndicator={false}>
         {/* 2. Quick Actions */}
         <QuickActions />
-
-        <TouchableOpacity
-          accessibilityRole="button"
-          accessibilityLabel="Mở DHair AI tư vấn kiểu tóc"
-          onPress={() => router.push('/hair-advisor')}
-          className="mx-4 mt-6 flex-row items-center gap-4 rounded-2xl bg-[#1a3673] p-5"
-        >
-          <View className="h-12 w-12 items-center justify-center rounded-2xl bg-[#304c85]">
-            <Ionicons name="sparkles" size={25} color="#dce8ff" />
-          </View>
-          <View className="flex-1">
-            <Text className="text-[10px] font-bold tracking-[2px] text-[#c1d2f2]">
-              DHAIR AI · XEM TRƯỚC
-            </Text>
-            <Text className="mt-1 text-lg font-bold text-white">Kiểu tóc nào dành cho bạn?</Text>
-            <Text className="mt-1 text-xs leading-5 text-[#dce8ff]">
-              Khám phá trợ lý tư vấn kiểu tóc của bạn.
-            </Text>
-          </View>
-          <Ionicons name="arrow-forward" size={22} color="white" />
-        </TouchableOpacity>
 
         {/* 3. Rating Card */}
         <RatingCard />
@@ -72,11 +93,31 @@ export default function HomeScreen() {
         <View className="h-24" />
       </ScrollView>
 
-      {/* Nút Hotline trôi nổi (Floating Action Button) */}
-      <TouchableOpacity className="absolute bottom-4 right-4 bg-[#1a3673] flex-row items-center px-4 py-3 rounded-full shadow-lg">
-        <Ionicons name="call" size={20} color="white" />
-        <Text className="text-white font-bold ml-2">Hotline</Text>
-      </TouchableOpacity>
+      {/* Floating DHairBot với hiệu ứng nhịp thở */}
+      <View className="absolute bottom-4 right-4 items-center justify-center">
+        {/* Vòng hào quang tỏa ra */}
+        <Animated.View
+          pointerEvents="none"
+          style={{
+            transform: [{ scale: haloScale }],
+            opacity: haloOpacity,
+          }}
+          className="absolute h-12 w-12 rounded-full bg-[#1a3673]"
+        />
+
+        {/* Nút chính */}
+        <Animated.View style={{ transform: [{ scale: buttonScale }] }}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Mở DHairBot tư vấn kiểu tóc"
+            activeOpacity={0.85}
+            onPress={() => router.push('/hair-advisor')}
+            className="h-12 w-12 items-center justify-center rounded-full bg-[#1a3673] shadow-lg"
+          >
+            <MaterialCommunityIcons name="robot-outline" size={26} color="white" />
+          </TouchableOpacity>
+        </Animated.View>
+      </View>
     </View>
   );
 }

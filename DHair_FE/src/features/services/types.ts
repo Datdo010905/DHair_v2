@@ -12,3 +12,5 @@ export interface Service {
 }
 
 export type ServiceCategory = 'all' | 'hair' | 'skinCare';
+
+export type ServiceSummary = Pick<Service, 'MADV' | 'TENDV' | 'GIADV' | 'THOIGIAN' | 'HINH'>;

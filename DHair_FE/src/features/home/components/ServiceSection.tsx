@@ -20,6 +20,8 @@ interface ServiceSectionProps {
   onReload: () => void;
 }
 
+const previewCount = 4;
+
 function ServiceImage({ path }: { path: string | null }) {
   const uri = getImageUrl(path);
   const [failedUri, setFailedUri] = useState<string | null>(null);
@@ -47,6 +49,7 @@ export default function ServiceSection({
   error,
   onReload,
 }: ServiceSectionProps) {
+  const [expanded, setExpanded] = useState(false);
   // Xử lý lần lượt từng trạng thái để tránh nhiều toán tử điều kiện lồng nhau.
   function renderContent() {
     if (isLoading) {
@@ -79,35 +82,51 @@ export default function ServiceSection({
       return <Text className="text-gray-500 py-4">Chưa có dịch vụ đang cung cấp.</Text>;
     }
 
+    const visibleServices = expanded ? services : services.slice(0, previewCount);
+    const cards = visibleServices.map((service) => (
+      <TouchableOpacity
+        key={service.MADV}
+        accessibilityRole="button"
+        accessibilityLabel={`Xem chi tiết ${service.TENDV}`}
+        activeOpacity={0.75}
+        onPress={() => router.push({ pathname: '/services/[id]', params: { id: service.MADV } })}
+        className="overflow-hidden rounded-xl bg-white"
+        style={[styles.card, expanded ? styles.gridCard : styles.previewCard]}
+      >
+        <ServiceImage path={service.HINH} />
+        <View className="p-2 items-center">
+          <Text className="text-center font-semibold text-[#1a3673] text-sm" numberOfLines={2}>
+            {service.TENDV}
+          </Text>
+          <Text className="mt-1 text-[#1a3673] font-bold text-sm">
+            {service.GIADV.toLocaleString('vi-VN')} đ
+          </Text>
+          <Text className="mt-1 text-gray-500 text-md font-semibold">{service.THOIGIAN} phút</Text>
+        </View>
+      </TouchableOpacity>
+    ));
     return (
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} className="pr-4">
-        {services.map((service) => (
+      <>
+        {expanded ? (
+          <View className="mr-4 flex-row flex-wrap justify-between gap-y-3">{cards}</View>
+        ) : (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            {cards}
+          </ScrollView>
+        )}
+        {services.length > previewCount && (
           <TouchableOpacity
-            key={service.MADV}
             accessibilityRole="button"
-            accessibilityLabel={`Xem chi tiết ${service.TENDV}`}
-            activeOpacity={0.75}
-            onPress={() =>
-              router.push({ pathname: '/services/[id]', params: { id: service.MADV } })
-            }
-            className="mr-4 overflow-hidden rounded-xl bg-white"
-            style={styles.card}
+            accessibilityState={{ expanded }}
+            onPress={() => setExpanded((value) => !value)}
+            className="mt-3 min-h-11 items-center justify-center self-center rounded-full border border-[#bdcce0] bg-white px-5"
           >
-            <ServiceImage path={service.HINH} />
-            <View className="p-2 items-center">
-              <Text className="text-center font-semibold text-[#1a3673] text-sm" numberOfLines={2}>
-                {service.TENDV}
-              </Text>
-              <Text className="mt-1 text-[#1a3673] font-bold text-sm">
-                {service.GIADV.toLocaleString('vi-VN')} đ
-              </Text>
-              <Text className="mt-1 text-gray-500 text-md font-semibold">
-                {service.THOIGIAN} phút
-              </Text>
-            </View>
+            <Text className="font-semibold text-[#1a3673]">
+              {expanded ? 'Thu gọn' : `Xem thêm ${services.length - previewCount} dịch vụ`}
+            </Text>
           </TouchableOpacity>
-        ))}
-      </ScrollView>
+        )}
+      </>
     );
   }
 
@@ -121,8 +140,9 @@ export default function ServiceSection({
 
 const styles = StyleSheet.create({
   image: { width: '100%', height: 150 },
+  previewCard: { width: 160, marginRight: 16 },
+  gridCard: { width: '48%' },
   card: {
-    width: 160,
     shadowColor: '#000',
     shadowOffset: { width: 1, height: 1 },
     shadowOpacity: 0.08,

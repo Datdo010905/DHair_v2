@@ -1,4 +1,5 @@
 export const endpoints = {
+  hairAdvisor: '/api/hair-advisor/chat',
   profile: '/api/khachhang/me',
   booking: {
     history: '/api/lichhen/history',
@@ -14,6 +15,7 @@ export const endpoints = {
     forgotPassword: '/api/taikhoan/forgot-password',
   },
   services: {
+    popular: '/api/dichvu/popular',
     detail: (id: string) => `/api/dichvu/get-DichVuByID/${encodeURIComponent(id)}`,
     all: '/api/dichvu/get-all-DichVuCungCap',
     hair: '/api/dichvu/get-all-DichVuToc',

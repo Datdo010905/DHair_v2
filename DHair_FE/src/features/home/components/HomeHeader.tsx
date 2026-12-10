@@ -6,6 +6,13 @@ import { useAuth } from '@/features/auth/AuthContext';
 export default function HomeHeader() {
   const { user, signOut } = useAuth();
   const displayName = user ? user.fullName : 'DHair Mobile';
+  // Lấy chữ cái đầu của Họ và Tên, ví dụ: Nguyễn Minh Đạt → NĐ
+  const nameParts = user?.fullName?.trim().split(/\s+/).filter(Boolean) || [];
+
+  const avatarLetter = nameParts.length > 1
+    ? `${nameParts[0].charAt(0)}${nameParts[nameParts.length - 1].charAt(0)}`.toLocaleUpperCase('vi-VN')
+    : (nameParts[0]?.charAt(0).toLocaleUpperCase('vi-VN') || 'K');
+
   const authButtonLabel = user ? 'Đăng xuất' : 'Đăng nhập';
   const authButtonIcon = user ? 'log-out-outline' : 'log-in-outline';
 
@@ -33,17 +40,9 @@ export default function HomeHeader() {
       <View className="bg-[#1a3673] pt-1 pb-1 px-4 rounded-b-[15px] flex-row items-center justify-between">
         {/* Cụm Avatar + Thông tin */}
         <View className="flex-1 flex-row items-center gap-3 mr-3">
-          <Image
-            source={require('../../../../assets/img/userProfile.jpg')}
-            resizeMode="cover"
-            style={{
-              width: 50,
-              height: 50,
-              borderRadius: 25,
-              borderWidth: 2,
-              borderColor: 'green',
-            }}
-          />
+          <View className="h-[50px] w-[50px] items-center justify-center rounded-full bg-[#edf2fc]">
+            <Text className="text-xl font-bold text-[#1a3673]">{avatarLetter}</Text>
+          </View>
           <View className="flex-1">
             <Text className="text-white font-bold text-lg" numberOfLines={1}>
               {displayName}

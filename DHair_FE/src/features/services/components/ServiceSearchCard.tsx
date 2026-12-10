@@ -3,9 +3,11 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
 import { getImageUrl } from '@/services/apiClient';
-import type { Service } from '../types';
+import type { Service, ServiceSummary } from '../types';
 
-export default function ServiceSearchCard({ service }: { service: Service }) {
+type CardService = ServiceSummary & Partial<Pick<Service, 'LOAI' | 'MOTA'>>;
+
+export default function ServiceSearchCard({ service }: { service: CardService }) {
   const imageUrl = getImageUrl(service.HINH);
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const showImage = imageUrl && imageUrl !== failedUrl;
