@@ -1,6 +1,18 @@
 # DHair — Giải thích luồng chức năng và câu hỏi bảo vệ
 
-Tài liệu đối chiếu source ngày 07/10/2026. Đây là mô tả hệ thống hiện có, không phải danh sách tính năng dự kiến. Tên file dưới đây tính từ gốc repository. Tra từng URL/middleware ở [API_ROUTES.md](API_ROUTES.md); xem giới hạn ở [BAO_CAO_RA_SOAT.md](BAO_CAO_RA_SOAT.md).
+Xem [README](../README.md) để cấu hình, [danh mục API](API_ROUTES.md) để tra phương thức và đường dẫn, [báo cáo rà soát](BAO_CAO_RA_SOAT.md) để xem các giới hạn đã ghi nhận.
+
+### Web, mobile và database kết nối thế nào?
+
+| Môi trường | Giao diện gọi API | Backend chọn MySQL |
+| --- | --- | --- |
+| Website online | Trình duyệt gọi Render qua `REACT_APP_API_URL` | Render chạy `npm start`, đọc `DATABASE_URL` trỏ đến Railway |
+| Phát triển local | Web mặc định gọi `http://localhost:5000` | `npm run dev` đọc `DATABASE_URL` trong môi trường backend |
+| API local dùng Railway | Web vẫn gọi API local | `npm run dev:online` yêu cầu `DATABASE_URL_ONLINE` |
+
+Người dùng website online chỉ cần trình duyệt. Expo lấy địa chỉ API từ `EXPO_PUBLIC_API_URL`. Khi dùng điện thoại thật với API local, đặt địa chỉ LAN của máy chạy backend. Cả hai giao diện cần URL gốc không kèm `/api`.
+
+Hai database độc lập. Nếu chạy backend local với Railway, thao tác đặt lịch và tác vụ tự hủy đều có thể thay đổi dữ liệu mà website online đang dùng. Chọn database thử nghiệm khi demo.
 
 ## 1. Đọc dự án theo thứ tự nào?
 
@@ -29,6 +41,7 @@ Ví dụ một yêu cầu: người dùng bấm nút → hàm xử lý ở màn 
 | LICHNGHI | Khoảng nghỉ gốc của nhân viên, lý do; đệm tính trong code |
 | LICHSULICH | Ai thao tác, lúc nào, nội dung thay đổi điều phối |
 | HOADON | Lịch liên quan, khách, thu ngân, khuyến mãi, tổng, phương thức, thời điểm thanh toán |
+| DANHGIALICH | Mỗi lịch hoàn thành có tối đa một đánh giá, gồm số sao, nhận xét và thời điểm gửi |
 | CHITIETHOADON | Khóa ghép MAHD + MADV; số lượng, đơn giá, thành tiền |
 | KHUYENMAI | Thời hạn, trạng thái và phần trăm giảm |
 
@@ -52,7 +65,12 @@ Quyền giao diện: 0 khách hàng; 1 quản trị; 2 quản lý; 3 stylist; 4 
 
 - GET/PUT `/api/khachhang/me` lấy mã tài khoản từ token rồi tìm khách tương ứng. Cho sửa tên/email; không nhận mã chủ sở hữu do client tùy ý gửi.
 - Đổi mật khẩu: xác thực token, kiểm tra mật khẩu cũ với bcrypt, hash mật khẩu mới và cập nhật.
-- Quên mật khẩu hiện nhận email + số điện thoại, tạo mật khẩu tạm, lưu hash rồi gửi Gmail qua Nodemailer. **Chưa phải luồng OTP/link xác nhận**. Code hiện gửi nền, có thể trả thành công trước khi biết email đã gửi được; cần cải thiện trước khi dùng thật.
+
+### Khôi phục mật khẩu bằng OTP
+
+1. Web và mobile gửi số điện thoại và email đến `POST /api/taikhoan/forgot-password`. Phản hồi chung tránh tiết lộ tài khoản nào tồn tại.
+2. Nếu thông tin khớp, [passwordResetService.js](../DHair_BE/src/services/passwordResetService.js) gửi OTP 6 chữ số qua email. Mã hết hạn sau 5 phút, có tối đa 5 lượt thử và cần chờ 60 giây để gửi lại.
+3. Khách gửi số điện thoại, mã và mật khẩu mới đến `POST /api/taikhoan/reset-password`. Backend thu hồi mã hợp lệ trước khi băm mật khẩu mới bằng bcrypt và cập nhật tài khoản. Yêu cầu gửi mã chưa làm thay đổi mật khẩu.
 
 ## 5. Danh mục, tìm kiếm và chi tiết dịch vụ
 
@@ -151,9 +169,21 @@ Trigger chỉ chạy khi đổi trạng thái. Nếu hóa đơn của lịch ho�
 
 Sau đợt dọn: top dịch vụ giới hạn theo hóa đơn Đã thanh toán đang được lọc và cộng số lượng; top stylist chỉ lấy chi tiết của lịch Hoàn thành đang được lọc. Năm biểu đồ mặc định lấy năm Việt Nam hiện tại. Biểu đồ doanh thu tháng là dữ liệu cả năm, chưa theo khoảng ngày như tất cả thẻ khác; giao diện cần thống nhất thêm. Top stylist hiện đếm dòng chi tiết, không phải số lượt duy nhất — phải giải thích đúng chỉ số khi bảo vệ.
 
-## 12. Nội dung giới thiệu, hỗ trợ và các phần chưa có nghiệp vụ
+## 12. Đánh giá sau dịch vụ và tư vấn tóc
 
-Web `HomePage`, `AboutPage`, `TopthoPage`, `Product`, `Slideshow` chứa nội dung/ảnh giới thiệu, không tương đương hệ quản trị nội dung. Chatbot đang là nút thông báo tính năng phát triển, chưa có AI/chat server. Mobile QuickActions và Hotline còn nút chưa nối xử lý; năm ngôi sao trong RatingCard là trang trí, không phải điểm đánh giá tổng hợp. Không trình bày các phần này như đã có đầy đủ backend.
+### Đánh giá lịch hẹn
+
+1. Khách mở lịch sử trên mobile, chọn lịch đã hoàn thành và gửi 1–5 sao kèm nhận xét tùy chọn qua `ReviewAppointmentModal`.
+2. `POST /api/lichhen/:id/review` gọi [bookingReviewService.js](../DHair_BE/src/services/bookingReviewService.js). Service kiểm tra chủ lịch, trạng thái và đánh giá đã có trước khi lưu. Nhận xét dài tối đa 500 ký tự.
+3. Trên web, tài khoản quyền 1 hoặc 2 mở `/admin/reviews`. `ReviewsPage` gọi `GET /api/lichhen/reviews` để lọc theo chi nhánh, thời gian và số sao. Phản hồi này dành cho quản lý. Xem [cách bổ sung bảng đánh giá](../DHair_BE/prisma/booking-reviews.md) nếu dùng DB cũ.
+
+### Trợ lý DHair AI
+
+Web mở trợ lý qua `Chatbot1`, mobile dùng màn hình `/hair-advisor`. Hai giao diện gửi hội thoại đến `POST /api/hair-advisor/chat`. Backend lấy danh mục dịch vụ, gọi Gemini và đối chiếu mã dịch vụ trước khi trả lời kèm tối đa 3 gợi ý. Khách vẫn chọn dịch vụ và xác nhận giờ trong luồng đặt lịch ở mục 6.
+
+Màn hình tư vấn trên mobile còn gọi riêng `GET /api/dichvu/popular` để hiển thị dịch vụ phổ biến. Danh sách này có thể khác gợi ý theo câu hỏi của khách.
+
+Chỉ cấu hình `GEMINI_API_KEY` ở backend. Khi thiếu khóa, API tư vấn trả HTTP 503. Xem [hướng dẫn backend](../DHair_BE/README.md) để kiểm tra cấu hình.
 
 ## 13. Kịch bản demo và câu hỏi thường gặp
 
@@ -171,10 +201,12 @@ Web `HomePage`, `AboutPage`, `TopthoPage`, `Product`, `Slideshow` chứa nội d
 | Vì sao snapshot giá/thời lượng? | Sửa danh mục không làm thay đổi giá/giờ của lịch đã chốt |
 | API là nguồn sự thật gì? | Giá, khả dụng và chuyển trạng thái phải xác minh tại server, giao diện chỉ hỗ trợ nhập |
 | Backend tắt có tự hủy không? | Không; job nằm trong tiến trình Node, chạy bù khi khởi động |
-| Dữ liệu mobile/web có riêng không? | Cùng API và DB; state giao diện khác nhau, cần tải lại để thấy cập nhật |
+| Khi nào web và mobile thấy cùng lịch? | Khi API của hai ứng dụng cùng đọc một database. Tải lại lịch sử sau khi thay đổi |
 | Prisma có tạo trigger không? | Schema mô tả bảng/quan hệ, trigger cài bằng SQL/script riêng |
 | Hệ thống đã an toàn để public chưa? | Chưa; phải hoàn thiện phân quyền API, quên mật khẩu, upload và quản lý phiên |
 
 ## 14. Kiểm thử nằm ở đâu?
+
+Trong `DHair_BE/test/`, xem `passwordReset.test.js` cho OTP, `bookingReviews.test.js` cho đánh giá và `hairAdvisor.test.js` cho trợ lý. Xem [README](../README.md) để chọn lệnh kiểm thử.
 
 `DHair_BE/test/booking.test.js`: giờ trống, chốt giá và tranh slot; `bookingHistory.test.js`: quyền sở hữu/hủy/rollback; `bookingNoShow.test.js`: ngưỡng giờ/race/job; `profile.test.js`: hồ sơ/token; `salonOperations.test.js`: thời gian và tích hợp MySQL điều phối–hóa đơn. Chạy theo README. Build thành công không thay thế kiểm thử thủ công trên điện thoại hay kiểm toán bảo mật.

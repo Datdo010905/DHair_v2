@@ -1,6 +1,20 @@
-# Báo cáo rà soát DHair — 07/10/2026
+# Báo cáo rà soát DHair
 
-## Phạm vi và giới hạn
+## Cập nhật tài liệu ngày 31/12/2026
+
+Đã đối chiếu [danh mục API](API_ROUTES.md) với 88 route Express trong 10 tệp, gồm phương thức HTTP, đường dẫn, middleware và hàm xử lý. Đợt này chỉ kiểm tra tĩnh. Các số liệu kiểm thử và build ở cuối báo cáo thuộc đợt 07/10/2026.
+
+| Phần đã đối chiếu | Trạng thái trong mã nguồn |
+| --- | --- |
+| Website và mobile | Bản production đọc `REACT_APP_API_URL` và `EXPO_PUBLIC_API_URL` tương ứng. Cần đặt biến tại nơi build từng ứng dụng |
+| Backend | Render dùng `DATABASE_URL` để kết nối Railway. Chế độ `dev:online` trên máy yêu cầu `DATABASE_URL_ONLINE` và chạy cả tác vụ tự hủy lịch |
+| Tài khoản | Web và mobile dùng OTP qua email để đặt lại mật khẩu |
+| Phản hồi | Khách gửi đánh giá trên mobile. Tài khoản quyền 1 hoặc 2 xem phản hồi trên web |
+| Tư vấn | Cả hai giao diện gọi API tư vấn tóc. Mobile có thêm danh sách dịch vụ phổ biến |
+
+Xem [README](../README.md) để triển khai và [luồng chức năng](LUONG_CHUC_NANG.md) để tra cách xử lý. Chưa xác minh cấu hình thực tế của hosting, kết nối Railway, gửi email hay phản hồi Gemini trong lần cập nhật này.
+
+## Phạm vi rà soát ngày 07/10/2026
 
 Rà soát cấu trúc, quan hệ import, routes/API, các service nghiệp vụ chính, cấu hình, tài nguyên, test, build và tài liệu của BE/Admin/FE. Không phải kiểm toán bảo mật hoàn chỉnh, không kiểm chứng mọi thao tác bằng điện thoại thật, không xác nhận SMTP hoặc cổng thanh toán bên ngoài. Các thay đổi người dùng đã có trước đợt rà soát được giữ, gồm cấu hình API LAN mobile.
 
@@ -8,7 +22,7 @@ Rà soát cấu trúc, quan hệ import, routes/API, các service nghiệp vụ 
 
 | Phần | Thay đổi |
 | --- | --- |
-| Mobile assets | Bỏ 143 ảnh không được source/config tham chiếu, 19.570.120 byte (~18,7 MiB). Danh sách tại removed-mobile-assets.txt. Giữ avatar, logo và 9 banner đang dùng |
+| Mobile assets | Bỏ 143 ảnh không được source/config tham chiếu, 19.570.120 byte (~18,7 MiB). Giữ avatar, logo và 9 banner đang dùng |
 | Mobile template | Bỏ scripts/reset-project.js và lệnh reset-project có thể xóa source; thêm npm run typecheck |
 | Mobile config | Sửa icon/splash/favicon trỏ tới file không tồn tại, dùng asset DHair thật; loại cấu hình iOS Expo template khỏi app.json |
 | Admin dead files | Bỏ data/static_content.ts, utils/bookingSchema.ts, assets/css/reset.css không có tham chiếu; hoadonSchema.ts không còn dùng sau khi bỏ nhánh tạo hóa đơn thủ công |
@@ -44,9 +58,9 @@ Rà soát cấu trúc, quan hệ import, routes/API, các service nghiệp vụ 
 
 ### P1 — Quên mật khẩu và vòng đời token
 
-**Bằng chứng:** `taiKhoanController.forgotPassword` sinh mật khẩu 6 số bằng Math.random, đổi hash trước khi biết gửi email thành công; mail gửi nền. `mailService` trả false khi SMTP lỗi nhưng API vẫn có thể báo thành công. JWT hiện không bị thu hồi tự động sau đổi mật khẩu; mobile phiên nằm trong Context, web token ở localStorage.
+**Cập nhật ngày 31/12/2026** — [Dịch vụ đặt lại mật khẩu](../DHair_BE/src/services/passwordResetService.js) đã thay cơ chế cấp mật khẩu tạm bằng OTP một lần. Mã hết hạn sau 5 phút, cho phép tối đa 5 lượt thử. Chỉ khi mã hợp lệ, backend mới thực hiện cập nhật mật khẩu.
 
-**Cần làm:** luồng reset có mã/link một lần, hết hạn, giới hạn thử, chỉ xác nhận thành công khi đúng kết quả; quy định thu hồi/refresh token. Không coi email+SDT là quy trình xác minh đầy đủ.
+**Giới hạn còn lại** — Mã OTP và bộ đếm yêu cầu nằm trong bộ nhớ của từng tiến trình. Khởi động lại backend làm mất mã đang chờ. Nếu chạy nhiều tiến trình, cần xử lý việc chia sẻ trạng thái. JWT đã cấp chưa tự động bị thu hồi sau khi đổi mật khẩu.
 
 ### P1 — Upload dịch vụ
 
@@ -80,15 +94,15 @@ Admin/job ghi LICHHEN.LYDOHUY, khách tự hủy còn ghi GHICHU của chi tiế
 - Một số trang lớn còn state/form cũ, any, CSS chồng lớp và comment lịch sử; định dạng toàn source chưa phải refactor kiến trúc hoàn chỉnh.
 - Frontend chưa có test E2E cho hủy/thu tiền/đổi lịch; chưa đo hiệu năng query/pagination toàn bộ CRUD.
 
-### P2 — Chức năng minh họa và triển khai
+### P2 — Chức năng và triển khai
 
-- Mobile QuickActions/Hotline còn nút chưa có onPress; RatingCard không phải dữ liệu đánh giá thật; chatbot web đang phát triển.
+- Khi nâng cấp DB cũ, kiểm tra bảng `DANHGIALICH` theo [hướng dẫn đánh giá](../DHair_BE/prisma/booking-reviews.md). Kiểm tra cấu hình Gemini riêng trên backend khi triển khai trợ lý.
 - Chưa có online payment, đặt cọc, webhook, đối soát, hoàn tiền hay push.
-- API URLs còn localhost/LAN; cần cấu hình env khi triển khai. Không dùng IP máy người viết làm cấu hình chung.
+- Khi phát triển trên điện thoại thật, đặt `EXPO_PUBLIC_API_URL` theo mạng đang dùng vì địa chỉ LAN mặc định có thể thuộc máy khác. URL API trong bản build frontend là thông tin công khai.
 - Icon/splash đã có file thật nhưng chưa kiểm tra hình thức native trên Android/iOS. Export web không thay native build.
 - CORS đang mở; cần chính sách deployment, HTTPS, backup và quản lý secrets trước khi public.
 
-## Kiểm chứng
+## Kết quả kiểm thử và build ngày 07/10/2026
 
 - BE: 46/46 test qua khi bật RUN_SALON_DB_TESTS=1, gồm MySQL điều phối → hóa đơn; fixture rollback.
 - FE: tsc --noEmit qua; Expo export --platform web qua, 20 static routes.

@@ -1,11 +1,14 @@
 # Danh mục API hiện có
 
-Sinh từ routes trong source; cột middleware chỉ phản ánh middleware gắn tại route, không đảm bảo toàn bộ kiểm tra quyền bên trong controller. Xem BAO_CAO_RA_SOAT.md về các API legacy.
+Đường dẫn dưới đây đã gồm `/api`. Web lấy địa chỉ gốc từ `REACT_APP_API_URL`, Expo dùng `EXPO_PUBLIC_API_URL`. Đặt giá trị không có `/api` và không có dấu `/` cuối. Xem [cấu hình môi trường](../README.md) và [luồng nghiệp vụ](LUONG_CHUC_NANG.md).
+
+Các tiền tố được khai báo trong [app.js](../DHair_BE/src/app.js). Cột cuối ghi các hàm gắn trực tiếp tại route. Controller và service có thể kiểm tra thêm quyền. Với API cần phiên, gửi `Authorization: Bearer <token>`. Xem [giới hạn phân quyền](BAO_CAO_RA_SOAT.md) trước khi triển khai.
 
 ## dichVuRoutes.js
 
 | HTTP | Đường dẫn | Middleware / controller |
 | --- | --- | --- |
+| GET | `/api/dichvu/popular` | `dichVuController.getPopularServices` |
 | GET | `/api/dichvu/get-all-DichVuToc` | `dichVuController.getDichVuToc` |
 | GET | `/api/dichvu/get-all-DichVuCungCap` | `dichVuController.getAllDichVuCungCap` |
 | GET | `/api/dichvu/get-all-DichVuCSD` | `dichVuController.getDichVuCSD` |
@@ -15,6 +18,20 @@ Sinh từ routes trong source; cột middleware chỉ phản ánh middleware g�
 | POST | `/api/dichvu/create-DichVu` | `upload.single('fileAnh'), dichVuController.createDichVu` |
 | PUT | `/api/dichvu/update-DichVu` | `upload.single('fileAnh'), dichVuController.updateDichVu` |
 | DELETE | `/api/dichvu/delete-DichVu/:id` | `dichVuController.deleteDichVu` |
+
+## hairAdvisorRoutes.js
+
+| HTTP | Đường dẫn | Middleware / controller |
+| --- | --- | --- |
+| POST | `/api/hair-advisor/chat` | `createChatLimiter(), chat` |
+
+Ví dụ nội dung JSON gửi từ web hoặc mobile
+
+```json
+{"messages":[{"role":"user","text":"Tóc mỏng nên chọn kiểu nào?"}]}
+```
+
+Phản hồi thành công có `data.reply` và `data.services`. Backend giới hạn nội dung JSON ở 256 KB và giữ khóa Gemini trên máy chủ. Xem [cấu hình và mã lỗi](../DHair_BE/README.md).
 
 ## hoaDonRoutes.js
 
@@ -59,9 +76,13 @@ Sinh từ routes trong source; cột middleware chỉ phản ánh middleware g�
 
 ## lichHenRoutes.js
 
+`staffSession` gồm `bookingController.requireCustomerSession` và `salon.requireStaff`. Riêng đánh giá, service kiểm tra chủ lịch khi ghi và quyền 1 hoặc 2 khi xem danh sách. Khi gửi đánh giá, dùng `rating` nguyên từ 1 đến 5 và `comment` tùy chọn, tối đa 500 ký tự.
+
 | HTTP | Đường dẫn | Middleware / controller |
 | --- | --- | --- |
-| GET | `/api/lichhen/cancellation-reasons` | `bookingController.requireCustomerSession, bookingController.cancellationReasons,` |
+| GET | `/api/lichhen/reviews` | `bookingController.requireCustomerSession, reviews.list` |
+| POST | `/api/lichhen/:id/review` | `bookingController.requireCustomerSession, reviews.create` |
+| GET | `/api/lichhen/cancellation-reasons` | `bookingController.requireCustomerSession, bookingController.cancellationReasons` |
 | GET | `/api/lichhen/operations/board` | `...staffSession, salon.board` |
 | POST | `/api/lichhen/operations/walk-in` | `...staffSession, salon.walkIn` |
 | POST | `/api/lichhen/operations/leave` | `...staffSession, salon.leave` |
@@ -70,7 +91,7 @@ Sinh từ routes trong source; cột middleware chỉ phản ánh middleware g�
 | POST | `/api/lichhen/operations/:id/reschedule` | `...staffSession, salon.reschedule` |
 | GET | `/api/lichhen/operations/:id/history` | `...staffSession, salon.history` |
 | POST | `/api/lichhen/operations/:id/invoice` | `...staffSession, salon.invoice` |
-| GET | `/api/lichhen/admin-list` | `bookingController.requireCustomerSession, lichHenController.getAdminBookings,` |
+| GET | `/api/lichhen/admin-list` | `bookingController.requireCustomerSession, lichHenController.getAdminBookings` |
 | GET | `/api/lichhen/history` | `bookingController.requireCustomerSession, bookingController.history` |
 | POST | `/api/lichhen/:id/cancel` | `bookingController.requireCustomerSession, bookingController.cancel` |
 | GET | `/api/lichhen/booking-options` | `bookingController.options` |
@@ -121,6 +142,9 @@ Sinh từ routes trong source; cột middleware chỉ phản ánh middleware g�
 | POST | `/api/taikhoan/insert-taikhoan` | `taiKhoanController.create` |
 | PUT | `/api/taikhoan/change-password` | `profileController.requireSession, taiKhoanController.changePassword` |
 | POST | `/api/taikhoan/forgot-password` | `taiKhoanController.forgotPassword` |
+| POST | `/api/taikhoan/reset-password` | `taiKhoanController.resetPassword` |
+
+Gửi `sdt` và `email` đến `forgot-password` để yêu cầu OTP. Sau khi nhận email, gửi `sdt`, `otp` dạng chuỗi 6 chữ số và `newPassword` đến `reset-password`. Mã có hiệu lực 5 phút và dùng được một lần.
 
 ## thongKeRoutes.js
 

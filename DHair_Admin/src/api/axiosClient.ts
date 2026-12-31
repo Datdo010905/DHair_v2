@@ -1,11 +1,13 @@
 import axios from 'axios';
 
+const baseURL = process.env.REACT_APP_API_URL?.trim() ||
+  (process.env.NODE_ENV === 'production' ? undefined : 'http://localhost:5000');
+if (!baseURL) {
+  throw new Error('Missing REACT_APP_API_URL');
+}
+
 const axiosClient = axios.create({
-  //baseURL: 'https://localhost:7157',  //netcore 5175 //nodejs 5000 ko có 's'
-  baseURL:
-    process.env.NODE_ENV === 'development'
-      ? 'http://localhost:5000'
-      : 'https://dhair.onrender.com',
+  baseURL,
   headers: {
     'Content-Type': 'application/json',
   },

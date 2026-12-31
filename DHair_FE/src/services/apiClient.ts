@@ -1,12 +1,18 @@
 import { Platform } from 'react-native';
 
-export const API_BASE_URL =
-  process.env.EXPO_PUBLIC_API_URL ||
-  (Platform.OS === 'android'
+const localApiUrl =
+  Platform.OS === 'android'
     ? 'http://192.168.90.101:5000'
     : Platform.OS === 'ios'
       ? 'http://192.168.1.26:5000'
-      : 'http://localhost:5000');
+      : 'http://localhost:5000';
+
+const apiUrl = process.env.EXPO_PUBLIC_API_URL?.trim() ||
+  (process.env.NODE_ENV === 'production' ? undefined : localApiUrl);
+if (!apiUrl) {
+  throw new Error('Missing EXPO_PUBLIC_API_URL');
+}
+export const API_BASE_URL = apiUrl;
 
 interface ApiResponse<T> {
   success: boolean;
