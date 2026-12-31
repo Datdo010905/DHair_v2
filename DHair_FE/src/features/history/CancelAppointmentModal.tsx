@@ -133,7 +133,7 @@ export default function CancelAppointmentModal({
               />
             )}
             <Text className="text-xs leading-5 text-[#64748b]">
-              Lý do hủy sẽ thay thế ghi chú của lịch hẹn. Bạn xác nhận hủy lịch này?
+              Bạn xác nhận hủy lịch hẹn này?
             </Text>
             {!!error && (
               <Text accessibilityRole="alert" className="text-sm text-[#b42318]">

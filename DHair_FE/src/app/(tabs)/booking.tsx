@@ -1,7 +1,7 @@
 // Màn hình đặt lịch: tải lựa chọn, kiểm tra giờ trống và gửi giá trị lựa chọn cho backend.
 import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import {
   ActivityIndicator,
   Alert,
@@ -95,6 +95,7 @@ export default function BookingScreen() {
 
 // Chỉ khởi tạo form và tải dịch vụ sau khi đã đăng nhập.
 function BookingContent() {
+  const { salonId } = useLocalSearchParams<{ salonId?: string }>();
   const { user } = useAuth();
   const hairServices = useServices('hair');
   const skinCareServices = useServices('skinCare');
@@ -125,6 +126,24 @@ function BookingContent() {
   const date = bookingValues.date?.value || '';
   const canLoadTimes = !!(branchId && staffId && serviceId && date);
   const queryKey = JSON.stringify([branchId, staffId, serviceId, date, reloadVersion]);
+
+  // Chỉ áp dụng lựa chọn từ Home một lần để khách vẫn có thể đổi salon trên form.
+  useEffect(() => {
+    if (!salonId || !catalog) return;
+    const branch = catalog.branches.find((item) => item.MACHINHANH.trim() === salonId);
+    router.setParams({ salonId: undefined });
+    if (!branch) {
+      setValidationError('Chi nhánh này không còn trong danh sách. Vui lòng chọn salon khác.');
+      return;
+    }
+    const salon = {
+      value: salonId,
+      label: branch.TENCHINHANH?.trim() || salonId,
+      detail: branch.DIACHI?.trim() || undefined,
+    };
+    setBookingValues((previous) => ({ ...previous, salon, stylist: undefined, time: undefined }));
+    setValidationError('');
+  }, [salonId, catalog]);
 
   useFocusEffect(
     useCallback(() => {

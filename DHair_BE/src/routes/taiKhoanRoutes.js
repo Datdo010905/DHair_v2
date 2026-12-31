@@ -14,4 +14,6 @@ router.post('/insert-taikhoan', taiKhoanController.create);
 router.put('/change-password', profileController.requireSession, taiKhoanController.changePassword);
 router.post('/forgot-password', taiKhoanController.forgotPassword);
 
+router.post('/reset-password', taiKhoanController.resetPassword);
+
 module.exports = router;

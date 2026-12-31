@@ -17,6 +17,7 @@ export interface Appointment {
   date: string;
   time: string;
   status: string;
+  cancellationReason: string | null;
   salon: string;
   address: string;
   service: string;

@@ -34,7 +34,25 @@ async function getCustomer(db, accountId) {
   return customer;
 }
 
-function formatAppointment(booking) {
+// Bản cũ chép cùng lý do vào mọi dòng dịch vụ. Chỉ nhận dạng các mẫu đã biết.
+function normalizeCancellation(booking) {
+  if (!['Đã huỷ', 'Đã hủy'].includes(booking.TRANGTHAI?.trim())) return booking;
+  const details = booking.CHITIETLICHHEN;
+  const reason = booking.LYDOHUY?.trim();
+  const note = details[0]?.GHICHU?.trim();
+  const legacy = note && (cancellationReasons.includes(note) || note.startsWith('Khác: ')) &&
+    details.every((item) => item.GHICHU?.trim() === note) &&
+    (!reason || reason === `Khách hủy: ${note}`.slice(0, 200));
+  if (!legacy) return booking;
+  return {
+    ...booking,
+    LYDOHUY: `Khách hủy: ${note}`,
+    CHITIETLICHHEN: details.map((item) => ({ ...item, GHICHU: null })),
+  };
+}
+
+function formatAppointment(rawBooking) {
+  const booking = normalizeCancellation(rawBooking);
   const details = booking.CHITIETLICHHEN.map((detail) => ({
     id: detail.MADV.trim(),
     service: detail.DICHVU?.TENDV?.trim() || detail.MADV.trim(),
@@ -54,6 +72,7 @@ function formatAppointment(booking) {
     // MySQL TIME được Prisma trả dưới dạng Date UTC, không đổi thêm múi giờ.
     time: booking.GIOHEN.toISOString().slice(11, 16),
     status,
+    cancellationReason: status === 'Đã huỷ' ? booking.LYDOHUY?.trim() || null : null,
     salon:
       booking.CHINHANH?.TENCHINHANH?.trim() || booking.MACHINHANH?.trim() || 'Chưa có chi nhánh',
     address: booking.CHINHANH?.DIACHI?.trim() || 'Chưa có địa chỉ',
@@ -85,6 +104,7 @@ async function cancelBooking(db, accountId, bookingId, input) {
   if (reason === 'Khác' && !otherReason) throw bookingError('Vui lòng nhập lý do hủy.');
   const note = reason === 'Khác' ? `Khác: ${otherReason}` : reason;
   if (note.length > 200) throw bookingError('Lý do hủy tối đa 200 ký tự.');
+  const reasonWithSource = `Khách hủy: ${note}`;
 
   return db.$transaction(async (tx) => {
     const customer = await getCustomer(tx, accountId);
@@ -92,23 +112,18 @@ async function cancelBooking(db, accountId, bookingId, input) {
     // Điều kiện nằm ngay trong UPDATE: lịch đổi trạng thái thì không được hủy.
     const updated = await tx.lICHHEN.updateMany({
       where: { ...where, TRANGTHAI: 'Đã đặt' },
-      data: { TRANGTHAI: 'Đã huỷ', LYDOHUY: `Khách hủy: ${note}`.slice(0, 200) },
+      data: { TRANGTHAI: 'Đã huỷ', LYDOHUY: reasonWithSource.length <= 200 ? reasonWithSource : note },
     });
     if (updated.count !== 1) {
       const existing = await tx.lICHHEN.findFirst({ where, select: { MALICH: true } });
       if (!existing) throw bookingError('Không tìm thấy lịch hẹn của bạn.', 404);
       throw bookingError('Chỉ được hủy lịch ở trạng thái Đã đặt. Vui lòng tải lại danh sách.', 409);
     }
-    // Ghi đè ghi chú của tất cả dịch vụ theo yêu cầu; lỗi sẽ hoàn tác cả trạng thái.
-    const details = await tx.cHITIETLICHHEN.updateMany({
-      where: { MALICH: bookingId.trim() },
-      data: { GHICHU: note },
-    });
-    if (details.count === 0)
-      throw bookingError('Lịch chưa có chi tiết để lưu lý do hủy. Vui lòng liên hệ salon.', 409);
     const booking = await tx.lICHHEN.findFirst({ where, include: historyInclude });
+    if (!booking?.CHITIETLICHHEN.length)
+      throw bookingError('Lịch chưa có chi tiết dịch vụ. Vui lòng liên hệ salon.', 409);
     return formatAppointment(booking);
   });
 }
 
-module.exports = { getHistory, cancelBooking, formatAppointment, cancellationReasons };
+module.exports = { getHistory, cancelBooking, formatAppointment, cancellationReasons, normalizeCancellation };

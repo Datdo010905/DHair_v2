@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
@@ -47,7 +46,12 @@ const commitments: Commitment[] = [
   },
 ];
 
-export default function CustomerCommitments() {
+type CommitmentProps = {
+  onBook: () => void;
+  onExplore: () => void;
+};
+
+export default function CustomerCommitments({ onBook, onExplore }: CommitmentProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
   // Chỉ mở một mục mỗi lần để phần chính sách gọn trên màn hình mobile.
@@ -56,14 +60,8 @@ export default function CustomerCommitments() {
   }
 
   return (
-    <View className="mx-4 mt-6 overflow-hidden rounded-2xl border border-[#dce5f3] bg-white">
+    <View className="overflow-hidden rounded-2xl border border-[#dce5f3] bg-white">
       <View className="bg-[#f0f5ff] p-5">
-        <View className="mb-3 flex-row items-center gap-2">
-          <Ionicons name="shield-checkmark-outline" size={20} color="#1a3673" />
-          <Text className="text-xs font-bold tracking-wide text-[#1a3673]">
-            CHÍNH SÁCH & CAM KẾT
-          </Text>
-        </View>
         <Text accessibilityRole="header" className="text-xl font-bold text-[#1a3673]">
           An tâm làm đẹp cùng DHair
         </Text>
@@ -113,14 +111,14 @@ export default function CustomerCommitments() {
         </Text>
         <Pressable
           accessibilityRole="button"
-          onPress={() => router.push('/(tabs)/booking')}
+          onPress={onBook}
           className="min-h-12 items-center justify-center rounded-xl bg-[#1a3673] px-4 py-3"
         >
           <Text className="text-sm font-bold text-white">Đặt lịch ngay</Text>
         </Pressable>
         <Pressable
           accessibilityRole="button"
-          onPress={() => router.push('/(tabs)/search')}
+          onPress={onExplore}
           className="min-h-12 items-center justify-center rounded-xl border border-[#1a3673] px-4 py-3"
         >
           <Text className="text-sm font-bold text-[#1a3673]">Khám phá dịch vụ</Text>

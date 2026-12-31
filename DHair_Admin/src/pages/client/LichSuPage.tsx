@@ -4,7 +4,7 @@ import { Link, Navigate } from 'react-router-dom';
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import Modal from '../../components/ui/Modal';
 import { toast } from 'react-toastify';
-import bookingApi, { Booking, BookingDetails } from '../../api/bookingApi';
+import bookingApi, { Booking, BookingDetails, HistoryAppointment } from '../../api/bookingApi';
 import dichVuApi, { DichVu } from '../../api/dichvuApi';
 import staffApi, { NhanVien } from '../../api/staffApi';
 import axios from 'axios';
@@ -17,6 +17,8 @@ const LichSuPage = () => {
   const [modalType, setModalType] = useState<'add' | 'addDetails' | 'edit' | 'none'>('none');
   const [IDtoView, setIDtoView] = useState<string | null>(null); // Lưu ID cần xem chi tiết
   const [viewDetailsList, setViewDetailsList] = useState<BookingDetails[]>([]);
+  const [appointments, setAppointments] = useState<HistoryAppointment[]>([]);
+  const viewedAppointment = appointments.find((item) => item.id === IDtoView);
 
   //Dữ liệu
   const [bookingList, setBookingList] = useState<Booking[]>([]);
@@ -109,6 +111,7 @@ const LichSuPage = () => {
         ]);
         if (!history.data.success) throw new Error();
         setCancellationReasons(history.data.data.cancellationReasons);
+        setAppointments(history.data.data.appointments);
         if (!resBooking.data.success) throw new Error();
         setBookingList(resBooking.data.data || []);
 
@@ -487,6 +490,9 @@ const LichSuPage = () => {
         title={`Chi tiết lịch hẹn ${IDtoView || ''}`}
       >
         <div className="history-details">
+          {viewedAppointment?.cancellationReason && (
+            <p>Lý do hủy: {viewedAppointment.cancellationReason}</p>
+          )}
           {detailsLoading ? (
             <p role="status">Đang tải chi tiết…</p>
           ) : !viewDetailsList.length ? (
@@ -507,7 +513,11 @@ const LichSuPage = () => {
                   Số lượng: {detail.SOLUONG} · Giá dự kiến:{' '}
                   {Number(detail.GIA_DUKIEN || 0).toLocaleString('vi-VN')} ₫
                 </p>
-                <p>Ghi chú: {detail.GHICHU || 'Không có'}</p>
+                <p>
+                  Ghi chú:{' '}
+                  {(viewedAppointment?.details.find((item) => item.id === detail.MADV.trim())?.note ??
+                    detail.GHICHU) || 'Không có'}
+                </p>
               </article>
             ))
           )}
@@ -565,7 +575,7 @@ const LichSuPage = () => {
               />
             </label>
           )}
-          <p>Lý do hủy sẽ thay thế ghi chú của các dịch vụ trong lịch hẹn.</p>
+          <p>Bạn xác nhận hủy lịch hẹn này?</p>
 
           <div className="ba-actions">
             <button

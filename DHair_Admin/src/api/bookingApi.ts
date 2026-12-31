@@ -1,5 +1,11 @@
 import axiosClient from './axiosClient';
 
+export interface HistoryAppointment {
+  id: string;
+  cancellationReason: string | null;
+  details: { id: string; note: string }[];
+}
+
 export interface Booking {
   MALICH: string;
   NGAYHEN: string;
@@ -69,7 +75,10 @@ const BookingApi = {
   },
   // Lấy lịch sử của khách hàng được xác định từ phiên đăng nhập.
   getCustomerHistory() {
-    return axiosClient.get<{ success: boolean; data: { cancellationReasons: string[] } }>(
+    return axiosClient.get<{
+      success: boolean;
+      data: { cancellationReasons: string[]; appointments: HistoryAppointment[] };
+    }>(
       '/api/lichhen/history',
     );
   },

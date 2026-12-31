@@ -68,11 +68,12 @@ test('Dữ liệu lịch giữ đúng giờ MySQL, cộng giá một lần và h
     assert.equal(formatAppointment(sampleBooking('Đã hoàn thành')).status, 'Hoàn thành');
 });
 
-test('Hủy lịch Đã đặt ghi đè ghi chú tất cả dịch vụ và đổi trạng thái', async () => {
+test('Hủy lịch lưu một lý do và giữ ghi chú riêng của từng dịch vụ', async () => {
     const { db, current } = fakeDatabase();
     const result = await cancelBooking(db, 'TK01', 'LH01', { reason: 'Đặt nhầm lịch' });
     assert.equal(result.status, 'Đã huỷ');
-    assert.ok(result.details.every(detail => detail.note === 'Đặt nhầm lịch'));
+    assert.equal(result.cancellationReason, 'Khách hủy: Đặt nhầm lịch');
+    assert.deepEqual(result.details.map(detail => detail.note), ['Ghi chú cũ', 'Ghi chú khác']);
     assert.equal(current().TRANGTHAI, 'Đã huỷ');
 });
 
@@ -98,12 +99,37 @@ test('Lý do phải thuộc danh sách, Khác phải có nội dung và không q
         await assert.rejects(cancelBooking(db, 'TK01', 'LH01', input), error => error.status === 400);
     }
     const result = await cancelBooking(db, 'TK01', 'LH01', { reason: 'Khác', otherReason: ' Tôi có việc gia đình ' });
-    assert.equal(result.details[0].note, 'Khác: Tôi có việc gia đình');
+    assert.equal(result.cancellationReason, 'Khách hủy: Khác: Tôi có việc gia đình');
 });
 
-test('Lỗi ghi ghi chú hoàn tác thay đổi trạng thái', async () => {
+test('Hủy bởi salon và tự hủy lấy lý do cấp lịch, không nhầm với ghi chú', () => {
+    const booking = sampleBooking('Đã hủy');
+    for (const reason of ['Salon hủy', 'Tự hủy: quá giờ hẹn 10 phút', null]) {
+        booking.LYDOHUY = reason;
+        const result = formatAppointment(booking);
+        assert.equal(result.cancellationReason, reason);
+        assert.equal(result.details[0].note, 'Ghi chú cũ');
+    }
+});
+
+test('Lý do cũ chép vào mọi dịch vụ chỉ hiển thị một lần', () => {
+    const booking = sampleBooking('Đã huỷ');
+    booking.CHITIETLICHHEN.forEach(item => { item.GHICHU = 'Đặt nhầm lịch'; });
+    const result = formatAppointment(booking);
+    assert.equal(result.cancellationReason, 'Khách hủy: Đặt nhầm lịch');
+    assert.ok(result.details.every(item => !item.note));
+});
+
+test('Giữ đủ lý do khác dài sát giới hạn cột', async () => {
+    const { db } = fakeDatabase();
+    const otherReason = 'x'.repeat(194);
+    const result = await cancelBooking(db, 'TK01', 'LH01', { reason: 'Khác', otherReason });
+    assert.equal(result.cancellationReason, 'Khác: ' + otherReason);
+});
+
+test('Lỗi đọc lại lịch hoàn tác thay đổi trạng thái', async () => {
     const { db, current } = fakeDatabase();
-    db.cHITIETLICHHEN.updateMany = async () => { throw new Error('Database error'); };
+    db.lICHHEN.findFirst = async () => { throw new Error('Database error'); };
     await assert.rejects(cancelBooking(db, 'TK01', 'LH01', { reason: 'Đặt nhầm lịch' }));
     assert.equal(current().TRANGTHAI, 'Đã đặt');
 });

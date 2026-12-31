@@ -1,0 +1,174 @@
+.login-page.reset-page {
+  height: auto;
+  min-height: 100vh;
+  padding: 24px 12px;
+  background: #f2f5fa;
+}
+
+.reset-page .login-container {
+  max-width: 100%;
+  margin: 0;
+}
+
+.reset-page .login-right {
+  min-width: 0;
+  padding: 36px clamp(20px, 5vw, 60px);
+  color: #61718c;
+  font-size: 14px;
+}
+
+.reset-page h1 {
+  margin: 0 0 12px;
+  color: #1a3673;
+}
+
+.reset-page label {
+  color: #233754;
+  font-weight: 600;
+}
+
+.reset-page button.reset-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  padding: 6px 2px;
+  color: #214d9b;
+  font-size: inherit;
+  background: transparent;
+  white-space: nowrap;
+}
+
+.reset-page .reset-action:enabled:hover {
+  color: #142c58;
+  text-decoration: underline;
+}
+
+.reset-page .reset-action:disabled {
+  cursor: default;
+  color: #697995;
+  font-variant-numeric: tabular-nums;
+}
+
+.reset-contact, .reset-resend, .reset-code-heading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.reset-contact {
+  background: #f1f5fc;
+  border-radius: 10px;
+  padding: 5px 12px;
+  margin-bottom: 24px;
+}
+
+.reset-contact span {
+  flex: 1;
+  overflow-wrap: anywhere;
+  color: #354e76;
+}
+
+.reset-code-heading {
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.reset-code-heading label {
+  font-size: 14px;
+  margin: 0;
+}
+
+.reset-code {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(5px, 1vw, 10px);
+}
+
+.reset-code span {
+  display: grid;
+  place-items: center;
+  height: clamp(46px, 12vw, 56px);
+  border: 1px solid #d3ddea;
+  border-radius: 11px;
+  background: #f8fafd;
+  color: #1a3673;
+  font: 600 24px/1 system-ui, sans-serif;
+}
+
+.reset-code:focus-within .current,
+.reset-password-field input:focus {
+  border-color: #315eb0;
+  box-shadow: 0 0 0 3px #e4edff;
+  background: white;
+  outline: none;
+}
+
+.reset-code input {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: text;
+}
+
+.reset-resend {
+  margin: 7px 0 20px;
+  flex-wrap: wrap;
+}
+
+.reset-password-field {
+  position: relative;
+  margin-bottom: 18px;
+}
+
+.reset-password-field input {
+  margin: 0;
+  height: 46px;
+  padding: 0 46px 0 14px;
+  border: 1px solid #d3ddea;
+  border-radius: 10px;
+}
+
+.reset-password-field button.reset-action {
+  position: absolute;
+  right: 0;
+  top: 0;
+  height: 100%;
+  width: 44px;
+  color: #62728c;
+}
+
+.reset-page #btn-login {
+  min-height: 46px;
+  font-size: 16px;
+  margin-top: 4px;
+}
+
+.reset-page .extra-links a {
+  color: #43597c;
+}
+
+@media (max-width: 992px) {
+  .reset-page .login-container {
+    max-width: 480px;
+    width: 100%;
+  }
+
+  .reset-page .login-left {
+    display: none;
+  }
+
+  .reset-page .login-right {
+    flex: auto;
+    padding-block: 28px;
+  }
+
+  .reset-page input {
+    font-size: 16px;
+  }
+}

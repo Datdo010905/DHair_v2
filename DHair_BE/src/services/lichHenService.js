@@ -1,4 +1,5 @@
 const { PrismaClient } = require('@prisma/client');
+const { normalizeCancellation } = require('./bookingHistoryService');
 const prisma = new PrismaClient();
 
 //LỊCH HẸN
@@ -278,7 +279,7 @@ async function getAdminBookings(input, auth, db = prisma, now = new Date()) {
         orderBy: { HOTEN: 'asc' },
       });
       return {
-        items,
+        items: items.map(normalizeCancellation),
         total,
         page: currentPage,
         pageSize,

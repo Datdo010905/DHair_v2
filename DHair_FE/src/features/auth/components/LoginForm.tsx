@@ -7,7 +7,7 @@ import { loginAccount } from '@/features/auth/api';
 import { useAuth } from '@/features/auth/AuthContext';
 
 export default function LoginForm() {
-  const { next } = useLocalSearchParams<{ next?: string }>();
+  const { next, salonId } = useLocalSearchParams<{ next?: string; salonId?: string }>();
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -40,7 +40,7 @@ export default function LoginForm() {
       setUser(loggedInUser);
       // Tiếp tục luồng đặt lịch; dịch vụ đã được lưu local trước khi đăng nhập.
       if (next === 'booking') {
-        router.dismissTo('/(tabs)/booking');
+        router.dismissTo({ pathname: '/(tabs)/booking', params: { salonId } });
         return;
       }
       Alert.alert('Thành công', 'Đăng nhập thành công!', [

@@ -89,6 +89,15 @@ function AppointmentCard({
           </View>
         </View>
 
+        {appointment.status === 'Đã huỷ' && (
+          <View className="mt-4 rounded-xl bg-[#fff0f0] px-4 py-3">
+            <Text className="text-sm leading-5 text-[#923939]">
+              <Text className="font-semibold">Lý do hủy: </Text>
+              {appointment.cancellationReason?.trim() || 'Chưa ghi nhận lý do.'}
+            </Text>
+          </View>
+        )}
+
         {expanded && (
           <View className="mt-4 gap-3 rounded-2xl bg-[#f7f9fc] p-4">
             <View>
@@ -106,7 +115,7 @@ function AppointmentCard({
                 </Text>
                 {!!detail.note && (
                   <Text className="mt-2 text-sm leading-5 text-[#334155]">
-                    {appointment.status === 'Đã huỷ' ? 'Lý do hủy' : 'Ghi chú'}: {detail.note}
+                    Ghi chú: {detail.note}
                   </Text>
                 )}
               </View>

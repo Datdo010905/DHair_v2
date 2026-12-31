@@ -42,6 +42,9 @@ const TaiKhoanApi = {
   forgotPassword(data: { sdt: string; email: string }) {
     return axiosClient.post('/api/taikhoan/forgot-password', data);
   },
+  resetPassword(data: { sdt: string; otp: string; newPassword: string }) {
+    return axiosClient.post('/api/taikhoan/reset-password', data);
+  },
 };
 
 export default TaiKhoanApi;

@@ -5,7 +5,7 @@ export const API_BASE_URL =
   (Platform.OS === 'android'
     ? 'http://192.168.90.101:5000'
     : Platform.OS === 'ios'
-      ? 'http://192.168.1.24:5000'
+      ? 'http://192.168.1.26:5000'
       : 'http://localhost:5000');
 
 interface ApiResponse<T> {

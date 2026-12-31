@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -12,13 +12,30 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { requestPasswordReset } from '../api';
+import { confirmPasswordReset, requestPasswordReset } from '../api';
 
 export default function ForgotPasswordForm() {
   const [phoneNumber, setPhoneNumber] = useState('');
   const [email, setEmail] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [otpSent, setOtpSent] = useState(false);
+  const [otp, setOtp] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmation, setConfirmation] = useState('');
+  const [secondsLeft, setSecondsLeft] = useState(0);
+  const [resendAt, setResendAt] = useState(0);
   const safeAreaInsets = useSafeAreaInsets();
+
+  // Tính theo thời điểm để bộ đếm vẫn đúng khi khách chuyển sang ứng dụng email.
+  useEffect(() => {
+    if (!resendAt) return;
+    const timer = setInterval(() => {
+      const remaining = Math.max(0, Math.ceil((resendAt - Date.now()) / 1000));
+      setSecondsLeft(remaining);
+      if (!remaining) clearInterval(timer);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [resendAt]);
 
   // Loại ký tự không phải số, kể cả khi người dùng dán nội dung vào ô nhập.
   const handlePhoneNumberChange = (text: string) => {
@@ -49,39 +66,68 @@ export default function ForgotPasswordForm() {
     return true;
   };
 
-  const handlePasswordReset = async () => {
-    // Không gửi thêm yêu cầu khi lần trước chưa hoàn tất.
-    if (isSubmitting) {
+  const sendOtp = async () => {
+    if (isSubmitting || secondsLeft > 0 || !validateForm()) return;
+
+    setIsSubmitting(true);
+    try {
+      await requestPasswordReset({ phone: phoneNumber, email });
+      setOtp('');
+      setOtpSent(true);
+      setSecondsLeft(60);
+      setResendAt(Date.now() + 60000);
+    } catch (error) {
+      Alert.alert('Thông báo', error instanceof Error ? error.message : 'Không thể gửi OTP.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const resetPassword = async () => {
+    if (isSubmitting) return;
+    if (otp.length !== 6) {
+      Alert.alert('Thông báo', 'Vui lòng nhập đủ 6 chữ số của mã OTP.');
       return;
     }
-
-    if (!validateForm()) {
+    if (password.trim().length < 6 || password.length > 50) {
+      Alert.alert('Thông báo', 'Mật khẩu mới cần từ 6 đến 50 ký tự.');
+      return;
+    }
+    if (confirmation !== password) {
+      Alert.alert('Thông báo', 'Mật khẩu xác nhận không khớp.');
       return;
     }
 
     setIsSubmitting(true);
     try {
-      await requestPasswordReset({ phone: phoneNumber, email });
+      await confirmPasswordReset({ phone: phoneNumber, otp, newPassword: password });
       Alert.alert(
-        'Thông báo',
-        'Yêu cầu khôi phục mật khẩu đã được tiếp nhận. Vui lòng kiểm tra email để nhận mật khẩu mới.',
-        // Quay về Login có sẵn trong lịch sử để tránh tạo màn trùng.
-        [{ text: 'OK', onPress: () => router.dismissTo('/(auth)/login') }],
+        'Đặt lại mật khẩu thành công',
+        'Hãy đăng nhập bằng mật khẩu mới.',
+        [{ text: 'Đăng nhập', onPress: () => router.dismissTo('/(auth)/login') }],
+        { cancelable: false },
       );
     } catch (error) {
-      let errorMessage = 'Không thể khôi phục mật khẩu. Vui lòng thử lại.';
-      if (error instanceof Error) {
-        errorMessage = error.message;
-      }
-
-      Alert.alert('Thông báo', errorMessage);
+      Alert.alert(
+        'Thông báo',
+        error instanceof Error ? error.message : 'Không thể đặt lại mật khẩu.',
+      );
     } finally {
-      // Mở lại form sau cả trường hợp thành công và thất bại.
       setIsSubmitting(false);
     }
   };
 
-  const submitButtonText = isSubmitting ? 'Đang gửi yêu cầu...' : 'Tiếp tục';
+  const editContact = () => {
+    setOtpSent(false);
+    setOtp('');
+    setPassword('');
+    setConfirmation('');
+  };
+
+  const canSend = !isSubmitting && secondsLeft === 0;
+  const submitDisabled = otpSent ? isSubmitting : !canSend;
+  const sendLabel = secondsLeft > 0 ? `Gửi lại sau ${secondsLeft}s` : 'Gửi mã OTP';
+  const submitButtonText = otpSent ? 'Đặt lại mật khẩu' : sendLabel;
 
   return (
     <ScrollView
@@ -106,62 +152,131 @@ export default function ForgotPasswordForm() {
       {/* Nội dung form và các nút điều hướng. */}
       <View className="px-6 justify-center pb-8">
         <View className="mb-6 items-center">
-          <Text className="text-2xl font-bold text-[#1a3673] text-center">QUÊN MẬT KHẨU</Text>
+          <Text className="text-2xl font-bold text-[#1a3673] text-center">
+            {otpSent ? 'ĐẶT LẠI MẬT KHẨU' : 'QUÊN MẬT KHẨU'}
+          </Text>
           <Text className="text-gray-500 mt-1 text-center">
-            Nhập số điện thoại và email đã đăng ký để khôi phục tài khoản
+            {otpSent
+              ? `Nếu thông tin khớp, bạn sẽ nhận được OTP tại ${email.trim()}. Mã có hiệu lực 5 phút.`
+              : 'Nhập số điện thoại và email đã đăng ký để nhận mã OTP.'}
           </Text>
         </View>
 
-        <View className="mb-4">
-          <Text className="text-gray-700 font-semibold mb-2">Số điện thoại</Text>
-          <View className="flex-row items-center border border-gray-300 rounded-xl px-4 py-3 bg-gray-50">
-            <Ionicons name="call-outline" size={20} color="#6b7280" style={styles.inputIcon} />
+        {otpSent ? (
+          <View key="reset">
+            <Text className="text-gray-700 font-semibold mb-2">Mã OTP</Text>
             <TextInput
-              placeholder="Nhập số điện thoại đã đăng ký"
-              placeholderTextColor="#9ca3af"
-              accessibilityLabel="Số điện thoại"
+              accessibilityLabel="Mã OTP"
+              placeholder="Nhập 6 chữ số"
+              keyboardType="number-pad"
+              autoComplete="one-time-code"
               editable={!isSubmitting}
-              value={phoneNumber}
-              onChangeText={handlePhoneNumberChange}
-              keyboardType="phone-pad"
-              maxLength={10}
-              autoComplete="tel"
-              className="flex-1 min-w-0 text-gray-800"
+              value={otp}
+              onChangeText={(text) => setOtp(text.replace(/\D/g, '').slice(0, 6))}
+              className="border border-gray-300 rounded-xl px-4 py-3 bg-gray-50 text-gray-800"
             />
-          </View>
-        </View>
+            <TouchableOpacity
+              disabled={!canSend}
+              onPress={sendOtp}
+              accessibilityRole="button"
+              className="self-end py-3"
+            >
+              <Text className={canSend ? 'font-bold text-[#1a3673]' : 'text-gray-500'}>
+                {secondsLeft > 0 ? sendLabel : 'Gửi lại OTP'}
+              </Text>
+            </TouchableOpacity>
 
-        <View className="mb-4">
-          <Text className="text-gray-700 font-semibold mb-2">Email</Text>
-          <View className="flex-row items-center border border-gray-300 rounded-xl px-4 py-3 bg-gray-50">
-            <Ionicons name="mail-outline" size={20} color="#6b7280" style={styles.inputIcon} />
+            <Text className="text-gray-700 font-semibold mb-2">Mật khẩu mới</Text>
             <TextInput
-              placeholder="Nhập email đã đăng ký"
-              placeholderTextColor="#9ca3af"
-              accessibilityLabel="Email"
-              editable={!isSubmitting}
-              value={email}
-              onChangeText={setEmail}
-              keyboardType="email-address"
-              autoComplete="email"
+              accessibilityLabel="Mật khẩu mới"
+              placeholder="Từ 6 đến 50 ký tự"
+              secureTextEntry
+              autoComplete="new-password"
               autoCapitalize="none"
-              autoCorrect={false}
-              maxLength={100}
-              className="flex-1 min-w-0 text-gray-800"
+              editable={!isSubmitting}
+              value={password}
+              onChangeText={setPassword}
+              className="border border-gray-300 rounded-xl px-4 py-3 bg-gray-50 text-gray-800 mb-4"
+            />
+            <Text className="text-gray-700 font-semibold mb-2">Xác nhận mật khẩu</Text>
+            <TextInput
+              accessibilityLabel="Xác nhận mật khẩu"
+              placeholder="Nhập lại mật khẩu mới"
+              secureTextEntry
+              autoComplete="new-password"
+              autoCapitalize="none"
+              editable={!isSubmitting}
+              value={confirmation}
+              onChangeText={setConfirmation}
+              className="border border-gray-300 rounded-xl px-4 py-3 bg-gray-50 text-gray-800 mb-4"
             />
           </View>
-        </View>
+        ) : (
+          <View key="contact">
+            <View className="mb-4">
+              <Text className="text-gray-700 font-semibold mb-2">Số điện thoại</Text>
+              <View className="flex-row items-center border border-gray-300 rounded-xl px-4 py-3 bg-gray-50">
+                <Ionicons name="call-outline" size={20} color="#6b7280" style={styles.inputIcon} />
+                <TextInput
+                  placeholder="Nhập số điện thoại đã đăng ký"
+                  placeholderTextColor="#9ca3af"
+                  accessibilityLabel="Số điện thoại"
+                  editable={!isSubmitting}
+                  value={phoneNumber}
+                  onChangeText={handlePhoneNumberChange}
+                  keyboardType="phone-pad"
+                  maxLength={10}
+                  autoComplete="tel"
+                  className="flex-1 min-w-0 text-gray-800"
+                />
+              </View>
+            </View>
+
+            <View className="mb-4">
+              <Text className="text-gray-700 font-semibold mb-2">Email</Text>
+              <View className="flex-row items-center border border-gray-300 rounded-xl px-4 py-3 bg-gray-50">
+                <Ionicons name="mail-outline" size={20} color="#6b7280" style={styles.inputIcon} />
+                <TextInput
+                  placeholder="Nhập email đã đăng ký"
+                  placeholderTextColor="#9ca3af"
+                  accessibilityLabel="Email"
+                  editable={!isSubmitting}
+                  value={email}
+                  onChangeText={setEmail}
+                  keyboardType="email-address"
+                  autoComplete="email"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  maxLength={100}
+                  className="flex-1 min-w-0 text-gray-800"
+                />
+              </View>
+            </View>
+          </View>
+        )}
 
         <TouchableOpacity
-          onPress={handlePasswordReset}
-          disabled={isSubmitting}
+          onPress={otpSent ? resetPassword : sendOtp}
+          disabled={submitDisabled}
           accessibilityRole="button"
-          accessibilityState={{ disabled: isSubmitting, busy: isSubmitting }}
-          style={isSubmitting ? styles.disabledButton : undefined}
+          accessibilityState={{ disabled: submitDisabled, busy: isSubmitting }}
+          style={submitDisabled ? styles.disabledButton : undefined}
           className="bg-[#1a3673] py-4 rounded-xl items-center shadow-md mt-2 mb-4"
         >
-          <Text className="text-white font-bold text-lg">{submitButtonText}</Text>
+          <Text className="text-white font-bold text-lg">
+            {isSubmitting ? 'Đang xử lý...' : submitButtonText}
+          </Text>
         </TouchableOpacity>
+        {otpSent && (
+          <TouchableOpacity
+            disabled={isSubmitting}
+            onPress={editContact}
+            accessibilityRole="button"
+            className="self-center py-2"
+          >
+            <Text className="text-[#1a3673] font-semibold">Sửa số điện thoại hoặc email</Text>
+          </TouchableOpacity>
+        )}
         <TouchableOpacity
           onPress={() => router.dismissTo('/(auth)/login')}
           accessibilityRole="link"

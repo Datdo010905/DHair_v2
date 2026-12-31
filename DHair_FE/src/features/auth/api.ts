@@ -8,7 +8,7 @@ import type {
   RegisterInput,
 } from './types';
 
-// Ba API đều gửi JSON và trả về success/message, nên dùng chung phần gửi yêu cầu.
+// Các API đều gửi JSON và trả về success/message, nên dùng chung phần gửi yêu cầu.
 async function sendAuthRequest(
   endpoint: string,
   requestBody: object,
@@ -117,5 +117,17 @@ export async function requestPasswordReset(input: ForgotPasswordInput): Promise<
     endpoints.auth.forgotPassword,
     requestBody,
     'Không thể thực hiện yêu cầu. Vui lòng thử lại.',
+  );
+}
+
+export async function confirmPasswordReset(input: {
+  phone: string;
+  otp: string;
+  newPassword: string;
+}): Promise<void> {
+  await sendAuthRequest(
+    endpoints.auth.resetPassword,
+    { sdt: input.phone.trim(), otp: input.otp, newPassword: input.newPassword },
+    'Không thể đặt lại mật khẩu. Vui lòng thử lại.',
   );
 }

@@ -1,4 +1,5 @@
 export const endpoints = {
+  promotions: '/api/khuyenmai/get-all-KhuyenMai',
   hairAdvisor: '/api/hair-advisor/chat',
   profile: '/api/khachhang/me',
   booking: {
@@ -13,6 +14,7 @@ export const endpoints = {
     register: '/api/khachhang/insert-khachhangVoiTaiKhoan',
     changePassword: '/api/taikhoan/change-password',
     forgotPassword: '/api/taikhoan/forgot-password',
+    resetPassword: '/api/taikhoan/reset-password',
   },
   services: {
     popular: '/api/dichvu/popular',

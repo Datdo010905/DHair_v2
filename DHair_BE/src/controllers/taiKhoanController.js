@@ -1,6 +1,7 @@
 const taiKhoanService = require('../services/taiKhoanService');
 const { PrismaClient } = require('@prisma/client');
 const { forgotPasswordEmail } = require('../services/mailService');
+const { createPasswordResetService } = require('../services/passwordResetService');
 const bcrypt = require('bcryptjs');
 
 const prisma = new PrismaClient();
@@ -192,56 +193,23 @@ const changePassword = async (req, res) => {
   }
 };
 
-const forgotPassword = async (req, res) => {
-  try {
-    const { email, sdt } = req.body;
+const passwordReset = createPasswordResetService(prisma, forgotPasswordEmail);
 
-    const khachHang = await prisma.kHACHHANG.findFirst({
-      where: {
-        SDT: sdt,
-        EMAIL: email,
-      },
-    });
-
-    if (!khachHang) {
-      return res.status(404).json({
+function handleReset(action) {
+  return async (req, res) => {
+    try {
+      const { status, message } = await action(req.body || {}, req.ip);
+      return res.status(status).json({ success: status === 200, message });
+    } catch {
+      return res.status(503).json({
         success: false,
-        message: 'Thông tin không chính xác hoặc không tồn tại!',
+        message: 'Không thể khôi phục mật khẩu lúc này. Vui lòng thử lại sau.',
       });
     }
+  };
+}
 
-    // Password thật gửi cho user.
-    const newPassword = Math.floor(100000 + Math.random() * 900000).toString();
+const forgotPassword = handleReset(passwordReset.request);
+const resetPassword = handleReset(passwordReset.reset);
 
-    // Nhưng DB chỉ lưu bcrypt hash.
-    const hashedPassword = await bcrypt.hash(newPassword, 10);
-
-    await prisma.tAIKHOAN.update({
-      where: {
-        MATK: sdt,
-      },
-      data: {
-        PASS: hashedPassword,
-      },
-    });
-
-    // Email vẫn gửi password thật.
-    forgotPasswordEmail(email, newPassword, khachHang.HOTEN).catch((err) => {
-      console.error('Lỗi gửi mail cấp lại pass ngầm:', err);
-    });
-
-    return res.status(200).json({
-      success: true,
-      message: 'Mật khẩu mới đã được gửi vào Email của bạn!',
-    });
-  } catch (error) {
-    console.error('Lỗi gửi email:', error);
-
-    return res.status(500).json({
-      success: false,
-      message: 'Lỗi máy chủ, vui lòng thử lại sau!',
-    });
-  }
-};
-
-module.exports = { getAll, getByID, create, update, remove, changePassword, forgotPassword };
+module.exports = { getAll, getByID, create, update, remove, changePassword, forgotPassword, resetPassword };
