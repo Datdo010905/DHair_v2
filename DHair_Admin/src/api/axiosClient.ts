@@ -1,9 +1,11 @@
 import axios from 'axios';
 
 const axiosClient = axios.create({
-  //baseURL: 'https://localhost:7157',  //netcore 5175
-  baseURL: 'http://localhost:5000', //nodejs 5000 ko có 's'
-  //baseURL: 'https://quanlylichhen-api.onrender.com', //render
+  //baseURL: 'https://localhost:7157',  //netcore 5175 //nodejs 5000 ko có 's'
+  baseURL:
+    process.env.NODE_ENV === 'development'
+      ? 'http://localhost:5000'
+      : 'https://dhair.onrender.com',
   headers: {
     'Content-Type': 'application/json',
   },
