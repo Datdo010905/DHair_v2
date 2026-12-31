@@ -89,9 +89,9 @@ async function createBooking(db, input) {
   return db.$transaction(
     async (tx) => {
       // Chung khóa chi nhánh với tiếp nhận khách, đổi lịch và ghi nhận nghỉ.
-      await tx.$queryRaw`SELECT MACHINHANH FROM CHINHANH WHERE MACHINHANH = ${input.branchId} FOR UPDATE`;
+      await tx.$queryRaw`SELECT MACHINHANH FROM chinhanh WHERE MACHINHANH = ${input.branchId} FOR UPDATE`;
       // Khóa hàng nhân viên để hai yêu cầu đồng thời không cùng chiếm một giờ.
-      await tx.$queryRaw`SELECT MANV FROM NHANVIEN WHERE MANV = ${staffId} FOR UPDATE`;
+      await tx.$queryRaw`SELECT MANV FROM nhanvien WHERE MANV = ${staffId} FOR UPDATE`;
       const availability = await getAvailability(tx, input);
       if (!availability.slots.some((slot) => slot.time === input.time)) {
         throw bookingError('Giờ này không còn trống. Vui lòng chọn lại giờ hẹn.', 409);

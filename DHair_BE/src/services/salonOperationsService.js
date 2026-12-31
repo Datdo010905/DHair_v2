@@ -42,7 +42,7 @@ async function log(tx, bookingId, actor, content) {
 // Khóa dòng chi nhánh đến hết transaction để tuần tự hóa các thao tác cùng dùng khóa này.
 async function lockBranch(tx, branchId) {
   const rows =
-    await tx.$queryRaw`SELECT MACHINHANH FROM CHINHANH WHERE MACHINHANH = ${branchId} FOR UPDATE`;
+    await tx.$queryRaw`SELECT MACHINHANH FROM chinhanh WHERE MACHINHANH = ${branchId} FOR UPDATE`;
   if (!rows.length) throw bookingError('Không tìm thấy chi nhánh.', 404);
 }
 // Chỉ chấp nhận nhân viên có chức vụ stylist thuộc chi nhánh đang điều phối.
@@ -124,7 +124,7 @@ async function mutate(db, bookingId, actor, callback) {
       // Cùng thứ tự khóa với đặt lịch: chi nhánh trước, rồi lịch hẹn.
       // Hai lễ tân không thể nhận cùng khách hoặc cùng chiếm một stylist.
       await lockBranch(tx, initial.MACHINHANH);
-      await tx.$queryRaw`SELECT MALICH FROM LICHHEN WHERE MALICH = ${bookingId} FOR UPDATE`;
+      await tx.$queryRaw`SELECT MALICH FROM lichhen WHERE MALICH = ${bookingId} FOR UPDATE`;
       const booking = await tx.lICHHEN.findUnique({ where: { MALICH: bookingId }, include });
       if (terminal.includes(booking.TRANGTHAI))
         throw bookingError('Lịch đã kết thúc/hủy. Hãy tạo lượt mới nếu khách quay lại.', 409);
@@ -571,7 +571,7 @@ async function board(db, branchId, now = new Date()) {
 async function draftInvoice(db, bookingId, actor) {
   return db.$transaction(
     async (tx) => {
-      await tx.$queryRaw`SELECT MALICH FROM LICHHEN WHERE MALICH = ${bookingId} FOR UPDATE`;
+      await tx.$queryRaw`SELECT MALICH FROM lichhen WHERE MALICH = ${bookingId} FOR UPDATE`;
       const booking = await tx.lICHHEN.findUnique({ where: { MALICH: bookingId }, include });
       if (!booking || booking.TRANGTHAI !== 'Hoàn thành')
         throw bookingError('Chỉ lập hóa đơn khi đã hoàn thành dịch vụ.', 409);

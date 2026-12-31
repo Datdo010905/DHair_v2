@@ -27,7 +27,7 @@ async function createReview(db, accountId, bookingId, input) {
       const customer = await tx.kHACHHANG.findUnique({ where: { MATK: accountId } });
       if (!customer) throw bookingError('Không tìm thấy khách hàng.', 403);
       const id = bookingId.trim();
-      await tx.$queryRaw`SELECT MALICH FROM LICHHEN WHERE MALICH = ${id} AND MAKH = ${customer.MAKH} FOR UPDATE`;
+      await tx.$queryRaw`SELECT MALICH FROM lichhen WHERE MALICH = ${id} AND MAKH = ${customer.MAKH} FOR UPDATE`;
       const booking = await tx.lICHHEN.findFirst({
         where: { MALICH: id, MAKH: customer.MAKH },
         include: { DANHGIA: true },

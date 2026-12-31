@@ -18,7 +18,7 @@ async function cancelOverdueBookings(db, now = new Date()) {
   // Tagged template truyền cutoff dưới dạng tham số, không nối chuỗi SQL.
   // Dấu < nghĩa là đúng 10 phút chưa hủy; phải quá 10 phút mới hủy.
   const count = await db.$executeRaw`
-        UPDATE LICHHEN
+        UPDATE lichhen
         SET TRANGTHAI = 'Đã huỷ', LYDOHUY = 'Tự hủy: quá giờ hẹn 10 phút, khách chưa đến'
         WHERE TRANGTHAI IN ('Đã đặt', 'Đang chờ')
           AND THOIGIANDEN IS NULL

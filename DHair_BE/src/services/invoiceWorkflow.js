@@ -106,8 +106,8 @@ async function lockInvoice(tx, invoiceId) {
   if (!initial) throw bookingError('Không tìm thấy hóa đơn.', 404);
   // Cùng thứ tự khóa với chức năng lập hóa đơn từ lịch để tránh tranh chấp.
   if (initial.MALICH)
-    await tx.$queryRaw`SELECT MALICH FROM LICHHEN WHERE MALICH = ${initial.MALICH} FOR UPDATE`;
-  await tx.$queryRaw`SELECT MAHD FROM HOADON WHERE MAHD = ${invoiceId} FOR UPDATE`;
+    await tx.$queryRaw`SELECT MALICH FROM lichhen WHERE MALICH = ${initial.MALICH} FOR UPDATE`;
+  await tx.$queryRaw`SELECT MAHD FROM hoadon WHERE MAHD = ${invoiceId} FOR UPDATE`;
   const invoice = await tx.hOADON.findUnique({
     where: { MAHD: invoiceId },
     include: { CHITIETHOADON: true },
@@ -138,7 +138,7 @@ async function create(db, model, items, now = new Date()) {
         customerId = code(field(model, 'MAKH')),
         branchId;
       if (bookingId) {
-        await tx.$queryRaw`SELECT MALICH FROM LICHHEN WHERE MALICH = ${bookingId} FOR UPDATE`;
+        await tx.$queryRaw`SELECT MALICH FROM lichhen WHERE MALICH = ${bookingId} FOR UPDATE`;
         await assertNoDuplicate(tx, bookingId);
         const source = await bookingDetails(tx, bookingId);
         details = source.details;

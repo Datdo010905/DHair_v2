@@ -15,6 +15,8 @@ model CHINHANH {
 
   LICHHEN  LICHHEN[]
   NHANVIEN NHANVIEN[]
+
+  @@map("chinhanh")
 }
 
 model CHITIETHOADON {
@@ -28,6 +30,8 @@ model CHITIETHOADON {
   HOADON HOADON @relation(fields: [MAHD], references: [MAHD], onUpdate: NoAction)
 
   @@id([MAHD, MADV])
+
+  @@map("chitiethoadon")
 }
 
 model CHITIETLICHHEN {
@@ -45,6 +49,8 @@ model CHITIETLICHHEN {
   NHANVIEN NHANVIEN? @relation(fields: [MANV], references: [MANV], onDelete: NoAction, onUpdate: NoAction)
 
   @@id([MALICH, MADV])
+
+  @@map("chitietlichhen")
 }
 
 model DICHVU {
@@ -60,6 +66,8 @@ model DICHVU {
 
   CHITIETHOADON  CHITIETHOADON[]
   CHITIETLICHHEN CHITIETLICHHEN[]
+
+  @@map("dichvu")
 }
 
 model HOADON {
@@ -79,6 +87,8 @@ model HOADON {
   LICHHEN    LICHHEN?    @relation(fields: [MALICH], references: [MALICH], onDelete: NoAction, onUpdate: NoAction)
   NHANVIEN   NHANVIEN?   @relation(fields: [MANV], references: [MANV], onDelete: NoAction, onUpdate: NoAction)
   KHACHHANG  KHACHHANG?  @relation(fields: [MAKH], references: [MAKH], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("hoadon")
 }
 
 model KHACHHANG {
@@ -92,6 +102,8 @@ model KHACHHANG {
   LICHHEN  LICHHEN[]
 
   TAIKHOAN TAIKHOAN? @relation(fields: [MATK], references: [MATK], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("khachhang")
 }
 
 model KHUYENMAI {
@@ -104,6 +116,8 @@ model KHUYENMAI {
   TRANGTHAI String?   @db.VarChar(50)
 
   HOADON HOADON[]
+
+  @@map("khuyenmai")
 }
 
 model LICHHEN {
@@ -128,6 +142,8 @@ model LICHHEN {
 
   CHINHANH  CHINHANH?  @relation(fields: [MACHINHANH], references: [MACHINHANH], onDelete: NoAction, onUpdate: NoAction)
   KHACHHANG KHACHHANG? @relation(fields: [MAKH], references: [MAKH], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("lichhen")
 }
 
 model DANHGIALICH {
@@ -138,6 +154,8 @@ model DANHGIALICH {
   LICHHEN LICHHEN @relation(fields: [MALICH], references: [MALICH], onDelete: Restrict, onUpdate: Cascade)
 
   @@index([TAOLUC])
+
+  @@map("danhgialich")
 }
 
 model NHANVIEN {
@@ -156,6 +174,8 @@ model NHANVIEN {
 
   CHINHANH CHINHANH? @relation(fields: [MACHINHANH], references: [MACHINHANH], onDelete: NoAction, onUpdate: NoAction)
   TAIKHOAN TAIKHOAN? @relation(fields: [MATK], references: [MATK], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("nhanvien")
 }
 
 model HANGDOI {
@@ -164,6 +184,8 @@ model HANGDOI {
   GOILUC DateTime? @db.DateTime(3)
   TRANGTHAI String @default("CHO") @db.VarChar(20)
   LICHHEN LICHHEN @relation(fields: [MALICH], references: [MALICH], onDelete: Cascade)
+
+  @@map("hangdoi")
 }
 
 model LICHNGHI {
@@ -174,6 +196,8 @@ model LICHNGHI {
   LYDO String @db.VarChar(200)
   NHANVIEN NHANVIEN @relation(fields: [MANV], references: [MANV])
   @@index([MANV, BATDAU])
+
+  @@map("lichnghi")
 }
 
 model LICHSULICH {
@@ -184,6 +208,8 @@ model LICHSULICH {
   NOIDUNG String @db.Text
   LICHHEN LICHHEN @relation(fields: [MALICH], references: [MALICH], onDelete: Cascade)
   @@index([MALICH, THOIDIEM])
+
+  @@map("lichsulich")
 }
 
 model TAIKHOAN {
@@ -194,4 +220,6 @@ model TAIKHOAN {
 
   KHACHHANG KHACHHANG?
   NHANVIEN  NHANVIEN?
+
+  @@map("taikhoan")
 }
